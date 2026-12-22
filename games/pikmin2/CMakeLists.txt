@@ -331,7 +331,15 @@ add_library(${P2_LEGACY} STATIC
     ${GD_SOURCES}
     ${THP_SOURCES}
 )
-target_compile_options(${P2_LEGACY} PRIVATE ${LEGACY_COMPILE_OPTIONS})
+# Android arm64 tablets such as RK3562 devices use Cortex-A53 cores.
+# Tune for that CPU without -march=native, which would make the APK depend
+# on the build host and could break compatibility on other devices.
+set(P2_ANDROID_CPU_TUNE)
+if(ANDROID AND CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a"
+   AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    list(APPEND P2_ANDROID_CPU_TUNE -mcpu=cortex-a53)
+endif()
+target_compile_options(${P2_LEGACY} PRIVATE ${LEGACY_COMPILE_OPTIONS} ${P2_ANDROID_CPU_TUNE})
 target_include_directories(${P2_LEGACY} PRIVATE ${PC_PORT_DIR})
 
 message(STATUS "Pikmin 2 legacy sources:")
@@ -517,7 +525,7 @@ if(PIKMIN2_ENABLE_PORT_LAYER)
     else()
         add_executable(${P2_GAME} ${PC_PORT_SOURCES})
     endif()
-    target_compile_options(${P2_GAME} PRIVATE ${NATIVE_COMPILE_OPTIONS} -Wno-unused-parameter)
+    target_compile_options(${P2_GAME} PRIVATE ${NATIVE_COMPILE_OPTIONS} ${P2_ANDROID_CPU_TUNE} -Wno-unused-parameter)
     # GX-exact spot/distance light attenuation in the shader (see doLights).
     target_compile_definitions(${P2_GAME} PRIVATE PIKMIN2_GX_LIGHT_ATTN=1)
     if(NECTAR_ONLINE)
