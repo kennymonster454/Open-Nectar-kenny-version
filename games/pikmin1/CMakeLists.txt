@@ -766,6 +766,18 @@ foreach(target IN LISTS PIKMIN_OPTIMIZED_TARGETS)
         $<$<AND:$<CONFIG:RelWithDebInfo>,$<COMPILE_LANG_AND_ID:CXX,GNU,Clang>>:-O3>)
 endforeach()
 
+# The RK3562 used by several low-cost Android tablets has Cortex-A53 CPU
+# cores. Tune Android arm64 builds for that core without using -march=native,
+# which would make the APK depend on the machine that built it. This keeps
+# the binary portable across other arm64 Android devices while improving
+# instruction scheduling for the A53.
+if(ANDROID AND CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a"
+   AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    foreach(target IN LISTS PIKMIN_OPTIMIZED_TARGETS)
+        target_compile_options(${target} PRIVATE -mcpu=cortex-a53)
+    endforeach()
+endif()
+
 # OFF by default: a binary built with -march=native dies on the first
 # unsupported instruction, before any window or log, on every CPU older than
 # the build machine's (issues #41 and #77). Turn it on for local builds only.
