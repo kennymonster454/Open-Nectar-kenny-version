@@ -282,7 +282,7 @@ std::vector<ValidationIssue> validateProject(const ModProject& p)
     if (!validId(p.id)) issues.push_back({true,"Mod ID must use lowercase letters, numbers, '-' or '_'."});
     if (p.name.empty()) issues.push_back({true,"Give the mod a name."});
 
-    std::set<std::string> pikminIds, hazardIds, hazardTypes, bulborbIds, mapIds;
+    std::set<std::string> pikminIds, pikminColors, hazardIds, hazardTypes, bulborbIds, mapIds;
     for (const auto& v:p.pikmin) {
         if (!validId(v.id)||!pikminIds.insert(v.id).second) issues.push_back({true,"Pikmin IDs must be valid and unique: "+v.id});
         if (v.name.empty()||v.health<1||v.attack<0||!std::isfinite(v.speed)||v.speed<=0||
