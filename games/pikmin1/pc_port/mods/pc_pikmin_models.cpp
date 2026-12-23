@@ -5,6 +5,8 @@
 
 #include "nectar_assets/charpack.h"
 #include "settings/pc_settings.h"
+#include "pc_vs_map.h"
+#include "nectar_modstudio/project.h"
 
 #include <cstring>
 #include <filesystem>
@@ -26,6 +28,7 @@ struct Choice {
 	std::string id;
 	int pack = -1;
 	bool resolved = false;
+	int mapSerial = -1;
 };
 Choice sChoice[3];
 
@@ -65,12 +68,22 @@ const Pack* chosen(int color)
 {
 	if (color < 0 || color > 2) return nullptr;
 	ensure();
-	const char* id = pc_settings_get_pikmin_model(color);
-	Choice& c      = sChoice[color];
-	if (!c.resolved || c.id != (id ? id : "")) {
-		c.id       = id ? id : "";
-		c.pack     = -1;
-		c.resolved = true;
+	const char* savedId = pc_settings_get_pikmin_model(color);
+	std::string wantedId = savedId ? savedId : "";
+	if (const auto* project=pc_vs_modstudio_project()) {
+		for (const auto& definition:project->pikmin)
+			if (definition.baseColor==kKeys[color]&&!definition.model.empty()) {
+				wantedId=definition.model;
+				break;
+			}
+	}
+	const int mapSerial=pc_vs_map_serial();
+	Choice& c=sChoice[color];
+	if (!c.resolved || c.id != wantedId || c.mapSerial != mapSerial) {
+		c.id=wantedId;
+		c.pack=-1;
+		c.resolved=true;
+		c.mapSerial=mapSerial;
 		if (!c.id.empty())
 			for (int i : packsFor(color))
 				if (sPacks[std::size_t(i)].info.id == c.id) c.pack = i;
