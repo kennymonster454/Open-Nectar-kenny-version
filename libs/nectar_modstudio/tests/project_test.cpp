@@ -26,8 +26,8 @@ int main()
     bulborb.attacks.push_back(attack);
     AnimationClip clip;
     clip.id="walk"; clip.name="Walk"; clip.durationSeconds=1; clip.loop=true;
-    clip.keyframes.push_back({0.0f,"idle",0,0,0});
-    clip.keyframes.push_back({1.0f,"step",10,2,4});
+    clip.keyframes.push_back({0.0f,"idle",0,0,0,0,0,0,0,0,0});
+    clip.keyframes.push_back({1.0f,"step",10,2,4,20,10,30,-30,15,-15});
     bulborb.animations.push_back(clip);
     project.bulborbs.push_back(bulborb);
     MapDefinition map;
@@ -50,6 +50,7 @@ int main()
     if(!shouldTriggerAttack(loaded.bulborbs[0].attacks[0],context)) return 7;
     const AnimationSample sample=sampleAnimation(loaded.bulborbs[0].animations[0],0.5f);
     if(std::fabs(sample.moveX-5.0f)>0.001f||std::fabs(sample.moveY-1.0f)>0.001f) return 8;
+    if(std::fabs(sample.bodyAngle-10.0f)>0.001f||std::fabs(sample.leftArmAngle-15.0f)>0.001f) return 9;
     std::puts("nectar_modstudio_test: OK");
     return 0;
 }
