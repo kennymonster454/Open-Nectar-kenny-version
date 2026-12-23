@@ -355,7 +355,7 @@ void drawBulborbs(EditorState& s)
 {
     section("CUSTOM BULBORBS");
     if (actionButton("+ Create Bulborb", true)) {
-        BulborbDefinition b; b.id=makeId("bulborb",s.project.bulborbs.size()); b.name="New Bulborb";
+        BulborbDefinition b; b.id=makeId("bulborb",s.project.bulborbs.size()); b.name="New Bulborb"; b.model="swallow";
         s.project.bulborbs.push_back(b); s.selectedBulborb=int(s.project.bulborbs.size())-1; s.dirty=true;
     }
     for(int i=0;i<int(s.project.bulborbs.size());++i) {
@@ -372,8 +372,17 @@ void drawBulborbs(EditorState& s)
     if(ImGui::SliderInt("Health",&b.health,1,5000)) s.dirty=true;
     if(ImGui::SliderInt("Contact damage",&b.damage,0,1000)) s.dirty=true;
     if(ImGui::SliderFloat("Movement speed",&b.speed,0.1f,5.0f,"%.1f")) s.dirty=true;
-    copyText(s.model,sizeof(s.model),b.model);
-    if(ImGui::InputText("Model asset ID",s.model,sizeof(s.model))) {b.model=s.model;s.dirty=true;}
+    const auto& enemyModels=nectar::enemyTypes();
+    std::vector<const char*> modelLabels;
+    int modelIndex=0;
+    for(size_t i=0;i<enemyModels.size();++i) {
+        modelLabels.push_back(enemyModels[i].label);
+        if(enemyModels[i].id==b.model) modelIndex=int(i);
+    }
+    if(ImGui::Combo("Base enemy model",&modelIndex,modelLabels.data(),int(modelLabels.size()))) {
+        b.model=enemyModels[size_t(modelIndex)].id;s.dirty=true;
+    }
+    ImGui::TextWrapped("This selects an existing in-game enemy model as the base. Custom 3D mesh import for new Bulborbs is still separate.");
     section("ATTACK BUILDER");
     if(actionButton("+ Add attack")) { AttackDefinition a; a.id=makeId("attack",b.attacks.size()); a.name="New attack"; b.attacks.push_back(a); s.selectedAttack=int(b.attacks.size())-1;s.dirty=true; }
     for(int i=0;i<int(b.attacks.size());++i) {
@@ -585,9 +594,14 @@ bool exportPlayableMap(EditorState& s, MapDefinition& map)
             for(const auto& type:nectar::enemyTypes()) if(type.id==object.assetId) known=true;
             if(known) {nectar::DocEnemy enemy;enemy.type=object.assetId;enemy.x=x;enemy.z=z;doc.enemies.push_back(enemy);}
             else {
-                bool customBulborb=false;
-                for(const auto& bulborb:s.project.bulborbs) if(bulborb.id==object.assetId) customBulborb=true;
-                if(customBulborb) {nectar::DocEnemy enemy;enemy.type="swallow";enemy.x=x;enemy.z=z;doc.enemies.push_back(enemy);}
+                const BulborbDefinition* customBulborb=nullptr;
+                for(const auto& bulborb:s.project.bulborbs) if(bulborb.id==object.assetId) {customBulborb=&bulborb;break;}
+                if(customBulborb) {
+                    bool baseKnown=false;
+                    for(const auto& type:nectar::enemyTypes()) if(type.id==customBulborb->model) baseKnown=true;
+                    nectar::DocEnemy enemy;enemy.type=baseKnown?customBulborb->model:"swallow";
+                    enemy.x=x;enemy.z=z;doc.enemies.push_back(enemy);
+                }
             }
         } else if(object.kind=="object") {
             bool known=false;
