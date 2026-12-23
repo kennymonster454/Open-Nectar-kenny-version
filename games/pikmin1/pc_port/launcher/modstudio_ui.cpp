@@ -40,6 +40,9 @@ struct EditorState {
     char propertyLabel[96] = "";
     char propertyValue[96] = "";
     char attackName[96] = "";
+    char attackEffect[96] = "";
+    char attackProjectile[96] = "";
+    char attackAnimation[96] = "";
     char clipName[96] = "";
     char model[256] = "";
     int mapTile = int(MapTile::Floor);
@@ -315,6 +318,12 @@ void drawBulborbs(EditorState& s)
         if(ImGui::SliderFloat("Damage",&a.damage,0.0f,500.0f,"%.1f")) s.dirty=true;
         if(ImGui::SliderFloat("Range",&a.range,0.0f,30.0f,"%.1f")) s.dirty=true;
         if(ImGui::SliderFloat("Cooldown",&a.cooldownSeconds,0.0f,60.0f,"%.1f s")) s.dirty=true;
+        copyText(s.attackEffect,sizeof(s.attackEffect),a.effect);
+        copyText(s.attackProjectile,sizeof(s.attackProjectile),a.projectile);
+        copyText(s.attackAnimation,sizeof(s.attackAnimation),a.animation);
+        if(ImGui::InputText("Effect / status ID",s.attackEffect,sizeof(s.attackEffect))) {a.effect=s.attackEffect;s.dirty=true;}
+        if(ImGui::InputText("Projectile ID",s.attackProjectile,sizeof(s.attackProjectile))) {a.projectile=s.attackProjectile;s.dirty=true;}
+        if(ImGui::InputText("Animation clip ID",s.attackAnimation,sizeof(s.attackAnimation))) {a.animation=s.attackAnimation;s.dirty=true;}
         if(actionButton("Delete selected attack")) {b.attacks.erase(b.attacks.begin()+s.selectedAttack);s.selectedAttack=-1;s.dirty=true;}
     }
     section("ANIMATION TIMELINE");
@@ -356,6 +365,34 @@ void drawBulborbs(EditorState& s)
                 copyText(s.propertyValue,sizeof(s.propertyValue),f.pose);
                 if(ImGui::InputText("Pose / animation asset",s.propertyValue,sizeof(s.propertyValue))) {f.pose=s.propertyValue;s.dirty=true;}
             }
+            section("MOTION PREVIEW");
+            ImGui::SliderFloat("Preview time",&s.previewTime,0.0f,c.durationSeconds,"%.2f s");
+            float px=0.0f,py=0.0f;
+            if(!c.keyframes.empty()) {
+                const AnimationKeyframe* before=&c.keyframes.front();
+                const AnimationKeyframe* after=before;
+                for(const auto& frame:c.keyframes) {
+                    if(frame.timeSeconds<=s.previewTime) before=&frame;
+                    if(frame.timeSeconds>=s.previewTime) {after=&frame;break;}
+                    after=&frame;
+                }
+                const float span=after->timeSeconds-before->timeSeconds;
+                const float t=span>0.0001f?std::clamp((s.previewTime-before->timeSeconds)/span,0.0f,1.0f):0.0f;
+                px=before->moveX+(after->moveX-before->moveX)*t;
+                py=before->moveY+(after->moveY-before->moveY)*t;
+            }
+            ImGui::BeginChild("##motion-preview",ImVec2(0,132),true);
+            ImDrawList* preview=ImGui::GetWindowDrawList();
+            const ImVec2 origin=ImGui::GetCursorScreenPos();
+            const ImVec2 area=ImGui::GetContentRegionAvail();
+            preview->AddRectFilled(origin,ImVec2(origin.x+area.x,origin.y+104),IM_COL32(18,54,24,255),12.0f);
+            const ImVec2 actor(origin.x+area.x*0.5f+px*area.x*0.035f,origin.y+52.0f-py*4.0f);
+            preview->AddLine(ImVec2(origin.x+12,origin.y+52),ImVec2(origin.x+area.x-12,origin.y+52),IM_COL32(140,180,140,100),1.0f);
+            preview->AddCircleFilled(actor,14.0f,IM_COL32(255,168,54,255),24);
+            preview->AddCircle(actor,14.0f,IM_COL32(255,235,190,255),24,2.0f);
+            ImGui::Dummy(ImVec2(area.x,108));
+            ImGui::EndChild();
+            ImGui::TextWrapped("This preview shows keyframed movement. Model-mesh rendering and in-game animation playback still require runtime integration.");
         }
     }
 }
