@@ -1326,6 +1326,16 @@ if(PIKMIN_BUILD_TESTS AND PIKMIN_BUILD_LAUNCHER)
         ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb)
     add_test(NAME content_manager_test COMMAND content_manager_test)
 
+    # Mod Studio: project round-trip, hazard blocks, attack triggers and animation sampling.
+    add_executable(nectar_modstudio_test
+        ${NECTAR_LIBS_DIR}/nectar_modstudio/tests/project_test.cpp
+        ${NECTAR_LIBS_DIR}/nectar_modstudio/src/project.cpp)
+    target_include_directories(nectar_modstudio_test PRIVATE
+        ${NECTAR_LIBS_DIR}/nectar_modstudio/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/nlohmann/include)
+    target_compile_options(nectar_modstudio_test PRIVATE ${NATIVE_COMPILE_OPTIONS})
+    add_test(NAME nectar_modstudio_test COMMAND nectar_modstudio_test)
+
     add_executable(install_note_layout_test pc_port/launcher/install_note_layout_test.cpp
         pc_port/launcher/install_note_layout.cpp)
     target_include_directories(install_note_layout_test PRIVATE pc_port/launcher ${PC_PORT_DIR})
