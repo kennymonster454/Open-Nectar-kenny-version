@@ -1,6 +1,10 @@
 #include "pc_modstudio_runtime.h"
 
 #include "Piki.h"
+#include "PikiMgr.h"
+#include "ItemMgr.h"
+#include "Interactions.h"
+#include "teki.h"
 #include "mods/pc_vs_map.h"
 #include "nectar_modstudio/project.h"
 #include "system.h"
@@ -9,12 +13,15 @@
 #include <cmath>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace {
 struct ContactState {
     float elapsed = 0.0f;
 };
 std::unordered_map<Piki*,ContactState> sContacts;
+struct TekiState { std::string id; std::vector<float> attackTimers; };
+std::unordered_map<BTeki*,TekiState> sTekiStates;
 
 const char* baseColorName(int color)
 {
@@ -66,6 +73,103 @@ void pc_modstudio_apply_pikmin_stats(Piki* piki)
     if(!definition) return;
     piki->mMaxHealth=float(definition->health);
     piki->mHealth=piki->mMaxHealth;
+}
+
+
+void pc_modstudio_runtime_tick_teki(BTeki* teki)
+{
+    if(!teki||!teki->isAlive()) {if(teki)sTekiStates.erase(teki);return;}
+    const auto* world=pc_vs_map();
+    const auto* project=pc_vs_modstudio_project();
+    const auto* map=pc_vs_modstudio_map();
+    if(!world||!project||!map||map->width<=0||map->height<=0||
+       world->maxX<=world->minX||world->maxZ<=world->minZ) {
+        sTekiStates.erase(teki);
+        return;
+    }
+    const float nx=(teki->mSRT.t.x-world->minX)/(world->maxX-world->minX);
+    const float nz=(teki->mSRT.t.z-world->minZ)/(world->maxZ-world->minZ);
+    const int cellX=int(std::floor(nx*map->width));
+    const int cellY=int(std::floor(nz*map->height));
+    const nectar::modstudio::MapObjectDefinition* placement=nullptr;
+    for(const auto& object:map->objects)
+        if(object.kind=="enemy"&&object.x==cellX&&object.y==cellY) {placement=&object;break;}
+    if(!placement) {sTekiStates.erase(teki);return;}
+    const nectar::modstudio::BulborbDefinition* definition=nullptr;
+    for(const auto& bulborb:project->bulborbs)
+        if(bulborb.id==placement->assetId) {definition=&bulborb;break;}
+    if(!definition) {sTekiStates.erase(teki);return;}
+
+    TekiState& state=sTekiStates[teki];
+    if(state.id!=definition->id) {
+        state.id=definition->id;
+        state.attackTimers.assign(definition->attacks.size(),0.0f);
+        teki->mMaxHealth=float(std::max(1,definition->health));
+        teki->mHealth=teki->mMaxHealth;
+    }
+    const float dt=std::max(0.0f,gsys->getFrameTime());
+    for(float& timer:state.attackTimers) timer+=dt;
+
+    struct NearbyPiki { Piki* piki; float distanceSquared; bool touching; };
+    std::vector<NearbyPiki> targets;
+    bool visible=false,touching=false;
+    const float maxRange=std::max(1.0f,definition->attacks.empty()?2.0f:100.0f);
+    if(pikiMgr) {
+        Iterator iter(pikiMgr);
+        CI_LOOP(iter) {
+            Piki* piki=static_cast<Piki*>(*iter);
+            if(!piki||!piki->isAlive()) continue;
+            const float dx=piki->mSRT.t.x-teki->mSRT.t.x;
+            const float dz=piki->mSRT.t.z-teki->mSRT.t.z;
+            const float d2=dx*dx+dz*dz;
+            const float touchRadius=teki->getTekiCollisionSize()+piki->getCentreSize();
+            const bool inTouch=d2<=touchRadius*touchRadius;
+            if(d2<=maxRange*maxRange) visible=true;
+            if(inTouch) touching=true;
+            targets.push_back({piki,d2,inTouch});
+        }
+    }
+    if(definition->attacks.empty()) {
+        if(touching) {
+            for(const auto& target:targets) if(target.touching)
+                target.piki->stimulate(InteractAttack(teki,nullptr,float(definition->damage),false));
+        }
+        return;
+    }
+    for(size_t i=0;i<definition->attacks.size();++i) {
+        const auto& attack=definition->attacks[i];
+        const float range=std::max(0.1f,attack.range)*100.0f;
+        const float rangeSquared=range*range;
+        bool inRange=false,inContact=false;
+        for(const auto& target:targets) {
+            if(target.distanceSquared<=rangeSquared) inRange=true;
+            if(target.touching) inContact=true;
+        }
+        nectar::modstudio::AttackContext context;
+        context.targetVisible=inRange;
+        context.targetTouching=inContact;
+        context.ownerHealthFraction=teki->mMaxHealth>0.0f?teki->mHealth/teki->mMaxHealth:1.0f;
+        context.elapsedSeconds=state.attackTimers[i];
+        const float cooldown=std::max(0.1f,attack.cooldownSeconds);
+        if(state.attackTimers[i]<cooldown||!nectar::modstudio::shouldTriggerAttack(attack,context)) continue;
+        for(const auto& target:targets) {
+            if(target.distanceSquared>rangeSquared) continue;
+            if(attack.action==nectar::modstudio::AttackAction::ContactDamage&&!target.touching) continue;
+            if(attack.action==nectar::modstudio::AttackAction::Projectile||
+               attack.action==nectar::modstudio::AttackAction::Summon||
+               attack.action==nectar::modstudio::AttackAction::Custom) continue;
+            if(attack.action==nectar::modstudio::AttackAction::ApplyStatus) {
+                if(attack.effect=="FIRE") target.piki->stimulate(InteractFire(teki,attack.damage));
+                else if(attack.effect=="POISON"||attack.effect=="DAMAGE") {
+                    target.piki->mHealth-=std::max(0.0f,attack.damage);
+                    if(target.piki->mHealth<=0.0f) target.piki->kill(true);
+                }
+            } else {
+                target.piki->stimulate(InteractAttack(teki,nullptr,attack.damage,false));
+            }
+        }
+        state.attackTimers[i]=0.0f;
+    }
 }
 
 void pc_modstudio_runtime_tick(Piki* piki)
