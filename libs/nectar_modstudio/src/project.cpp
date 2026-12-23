@@ -214,7 +214,10 @@ bool parseProject(const std::string& source, ModProject& out, std::string& error
                 if (x.contains("keyframes") && x["keyframes"].is_array()) for (const auto& k : x["keyframes"]) {
                     if (!k.is_object()) continue;
                     clip.keyframes.push_back({get(k,"timeSeconds",0.0f),get(k,"pose",std::string()),
-                        get(k,"moveX",0.0f),get(k,"moveY",0.0f),get(k,"moveZ",0.0f)});
+                        get(k,"moveX",0.0f),get(k,"moveY",0.0f),get(k,"moveZ",0.0f),
+                        get(k,"bodyAngle",0.0f),get(k,"headAngle",0.0f),
+                        get(k,"leftArmAngle",0.0f),get(k,"rightArmAngle",0.0f),
+                        get(k,"leftLegAngle",0.0f),get(k,"rightLegAngle",0.0f)});
                 }
                 b.animations.push_back(std::move(clip));
             }
@@ -397,6 +400,12 @@ AnimationSample sampleAnimation(const AnimationClip& clip,float timeSeconds)
     result.moveX=before->moveX+(after->moveX-before->moveX)*alpha;
     result.moveY=before->moveY+(after->moveY-before->moveY)*alpha;
     result.moveZ=before->moveZ+(after->moveZ-before->moveZ)*alpha;
+    result.bodyAngle=before->bodyAngle+(after->bodyAngle-before->bodyAngle)*alpha;
+    result.headAngle=before->headAngle+(after->headAngle-before->headAngle)*alpha;
+    result.leftArmAngle=before->leftArmAngle+(after->leftArmAngle-before->leftArmAngle)*alpha;
+    result.rightArmAngle=before->rightArmAngle+(after->rightArmAngle-before->rightArmAngle)*alpha;
+    result.leftLegAngle=before->leftLegAngle+(after->leftLegAngle-before->leftLegAngle)*alpha;
+    result.rightLegAngle=before->rightLegAngle+(after->rightLegAngle-before->rightLegAngle)*alpha;
     return result;
 }
 } // namespace nectar::modstudio
