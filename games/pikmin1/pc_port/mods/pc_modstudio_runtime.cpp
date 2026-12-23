@@ -103,7 +103,9 @@ void pc_modstudio_runtime_tick_teki(BTeki* teki)
     TekiState& state=sTekiStates[teki];
     if(state.id!=definition->id) {
         state.id=definition->id;
-        state.attackTimers.assign(definition->attacks.size(),0.0f);
+        state.attackTimers.clear();
+        for(const auto& attack:definition->attacks)
+            state.attackTimers.push_back(std::max(0.1f,attack.cooldownSeconds));
         teki->mMaxHealth=float(std::max(1,definition->health));
         teki->mHealth=teki->mMaxHealth;
     }
