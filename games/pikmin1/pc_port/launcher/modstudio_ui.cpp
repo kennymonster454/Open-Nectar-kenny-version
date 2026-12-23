@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -225,6 +226,7 @@ void drawHazards(EditorState& s)
         const char* propertyTypes[]={"Text","Number","Toggle","Choice"};
         ImGui::Combo("Property type",&s.propertyType,propertyTypes,4);
         if(s.propertyType==int(PropertyType::Toggle)) {
+            if(!s.propertyValue[0]) copyText(s.propertyValue,sizeof(s.propertyValue),"false");
             bool enabled=std::strcmp(s.propertyValue,"true")==0;
             if(ImGui::Checkbox("Default enabled",&enabled)) copyText(s.propertyValue,sizeof(s.propertyValue),enabled?"true":"false");
         } else {
@@ -338,6 +340,9 @@ void drawBlocks(EditorState& s)
                     int valueIndex=0;
                     for(int i=0;i<int(property.choices.size());++i) if(property.choices[size_t(i)]==r.hazardPropertyValue) valueIndex=i;
                     if(ImGui::Combo("Property value",&valueIndex,choices.data(),int(choices.size()))) {r.hazardPropertyValue=property.choices[size_t(valueIndex)];s.dirty=true;}
+                } else if(property.type==PropertyType::Toggle) {
+                    bool enabled=r.hazardPropertyValue=="true";
+                    if(ImGui::Checkbox("Property enabled",&enabled)) {r.hazardPropertyValue=enabled?"true":"false";s.dirty=true;}
                 } else {
                     copyText(s.propertyValue,sizeof(s.propertyValue),r.hazardPropertyValue);
                     if(ImGui::InputText("Property value",s.propertyValue,sizeof(s.propertyValue))) {r.hazardPropertyValue=s.propertyValue;s.dirty=true;}
