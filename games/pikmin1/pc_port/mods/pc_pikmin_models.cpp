@@ -6,6 +6,7 @@
 #include "nectar_assets/charpack.h"
 #include "settings/pc_settings.h"
 #include "pc_vs_map.h"
+#include "pc_coop.h"
 #include "nectar_modstudio/project.h"
 
 #include <cstring>
@@ -70,7 +71,7 @@ const Pack* chosen(int color)
 	ensure();
 	const char* savedId = pc_settings_get_pikmin_model(color);
 	std::string wantedId = savedId ? savedId : "";
-	if (const auto* project=pc_vs_modstudio_project()) {
+	if (pc_vs_active()) if (const auto* project=pc_vs_modstudio_project()) {
 		for (const auto& definition:project->pikmin)
 			if (definition.baseColor==kKeys[color]&&!definition.model.empty()) {
 				wantedId=definition.model;
