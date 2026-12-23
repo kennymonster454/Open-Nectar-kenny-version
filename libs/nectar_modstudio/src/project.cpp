@@ -88,7 +88,7 @@ Json toJson(const ModProject& p)
     j["pikmin"] = Json::array();
     for (const auto& v : p.pikmin)
         j["pikmin"].push_back({{"id",v.id},{"name",v.name},{"description",v.description},
-            {"health",v.health},{"attack",v.attack},{"speed",v.speed},{"model",v.model}});
+            {"health",v.health},{"attack",v.attack},{"speed",v.speed},{"model",v.model},{"baseColor",v.baseColor}});
 
     j["hazards"] = Json::array();
     for (const auto& h : p.hazards) {
@@ -285,7 +285,8 @@ std::vector<ValidationIssue> validateProject(const ModProject& p)
     std::set<std::string> pikminIds, hazardIds, hazardTypes, bulborbIds, mapIds;
     for (const auto& v:p.pikmin) {
         if (!validId(v.id)||!pikminIds.insert(v.id).second) issues.push_back({true,"Pikmin IDs must be valid and unique: "+v.id});
-        if (v.name.empty()||v.health<1||v.attack<0||!std::isfinite(v.speed)||v.speed<=0)
+        if (v.name.empty()||v.health<1||v.attack<0||!std::isfinite(v.speed)||v.speed<=0||
+            (v.baseColor!="red"&&v.baseColor!="blue"&&v.baseColor!="yellow"))
             issues.push_back({true,"Pikmin definition has invalid name or stats: "+v.id});
     }
     for (const auto& h:p.hazards) {
