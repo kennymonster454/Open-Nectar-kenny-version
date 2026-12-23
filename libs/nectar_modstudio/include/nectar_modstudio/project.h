@@ -60,6 +60,12 @@ struct AnimationKeyframe {
     float moveX = 0.0f;
     float moveY = 0.0f;
     float moveZ = 0.0f;
+    float bodyAngle = 0.0f;
+    float headAngle = 0.0f;
+    float leftArmAngle = 0.0f;
+    float rightArmAngle = 0.0f;
+    float leftLegAngle = 0.0f;
+    float rightLegAngle = 0.0f;
 };
 struct AnimationClip {
     std::string id;
@@ -151,6 +157,9 @@ bool shouldTriggerAttack(const AttackDefinition& attack, const AttackContext& co
 struct AnimationSample {
     std::string pose;
     float moveX = 0.0f, moveY = 0.0f, moveZ = 0.0f;
+    float bodyAngle = 0.0f, headAngle = 0.0f;
+    float leftArmAngle = 0.0f, rightArmAngle = 0.0f;
+    float leftLegAngle = 0.0f, rightLegAngle = 0.0f;
 };
 AnimationSample sampleAnimation(const AnimationClip& clip, float timeSeconds);
 
