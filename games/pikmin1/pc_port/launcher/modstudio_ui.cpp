@@ -442,7 +442,8 @@ void drawBulborbs(EditorState& s)
             ImGui::SetCursorScreenPos(ImVec2(p.x,p.y+38)); ImGui::Dummy(ImVec2(width,1));
             if(s.selectedFrame>=0&&s.selectedFrame<int(c.keyframes.size())) {
                 auto& f=c.keyframes[size_t(s.selectedFrame)];
-                if(ImGui::SliderFloat("Keyframe time",&f.timeSeconds,0.0f,c.durationSeconds,"%.2f s")) {std::sort(c.keyframes.begin(),c.keyframes.end(),[](const auto& a,const auto& b){return a.timeSeconds<b.timeSeconds;});s.dirty=true;}
+                const bool timeChanged=ImGui::SliderFloat("Keyframe time",&f.timeSeconds,0.0f,c.durationSeconds,"%.2f s");
+                if(timeChanged) s.dirty=true;
                 if(ImGui::SliderFloat("Move X",&f.moveX,-10.0f,10.0f)) s.dirty=true;
                 if(ImGui::SliderFloat("Move Y",&f.moveY,-10.0f,10.0f)) s.dirty=true;
                 if(ImGui::SliderFloat("Move Z",&f.moveZ,-10.0f,10.0f)) s.dirty=true;
@@ -455,6 +456,14 @@ void drawBulborbs(EditorState& s)
                 if(ImGui::SliderFloat("Right arm",&f.rightArmAngle,-120.0f,120.0f,"%.0f deg")) s.dirty=true;
                 if(ImGui::SliderFloat("Left leg",&f.leftLegAngle,-90.0f,90.0f,"%.0f deg")) s.dirty=true;
                 if(ImGui::SliderFloat("Right leg",&f.rightLegAngle,-90.0f,90.0f,"%.0f deg")) s.dirty=true;
+                if(timeChanged) {
+                    const float selectedTime=f.timeSeconds;
+                    std::sort(c.keyframes.begin(),c.keyframes.end(),[](const auto& a,const auto& b){return a.timeSeconds<b.timeSeconds;});
+                    auto nearest=std::min_element(c.keyframes.begin(),c.keyframes.end(),[&](const auto& a,const auto& b) {
+                        return std::fabs(a.timeSeconds-selectedTime)<std::fabs(b.timeSeconds-selectedTime);
+                    });
+                    s.selectedFrame=int(std::distance(c.keyframes.begin(),nearest));
+                }
             }
             section("MOTION PREVIEW");
             if(ImGui::Button(s.previewPlaying?"Pause preview":"Play preview",ImVec2(180,44))) s.previewPlaying=!s.previewPlaying;
@@ -688,7 +697,7 @@ void drawMaps(EditorState& s)
         ImGui::PushID(9000+int(i));
         ImGui::Text("%s: %s (%d, %d)",map.objects[i].kind.c_str(),map.objects[i].assetId.c_str(),map.objects[i].x,map.objects[i].y);
         ImGui::SameLine();
-        if(ImGui::SmallButton("Remove")) {map.objects.erase(map.objects.begin()+int(i));s.dirty=true;}
+        if(ImGui::SmallButton("Remove")) {map.objects.erase(map.objects.begin()+int(i));s.dirty=true;ImGui::PopID();break;}
         ImGui::PopID();
     }
     section("BUILD PLAYABLE MAP");
