@@ -210,7 +210,12 @@ void drawHazards(EditorState& s)
         if (ImGui::InputText("Name", s.name, sizeof(s.name))) { h.name=s.name; s.dirty=true; }
         if (ImGui::InputText("ID", s.id, sizeof(s.id))) { h.id=s.id; s.dirty=true; }
         if (ImGui::InputText("Hazard type (block value)", s.type, sizeof(s.type))) { h.hazardType=s.type; s.dirty=true; }
-        if (ImGui::InputText("Effect (block value)", s.effect, sizeof(s.effect))) { h.effect=s.effect; s.dirty=true; }
+        const char* hazardEffects[]={"FIRE","POISON","DAMAGE"};
+        int effectIndex=h.effect=="FIRE"?0:(h.effect=="POISON"?1:2);
+        if(ImGui::Combo("Hazard effect (block value)",&effectIndex,hazardEffects,3)) {
+            h.effect=hazardEffects[effectIndex];copyText(s.effect,sizeof(s.effect),h.effect);s.dirty=true;
+        }
+        ImGui::TextWrapped("These effects run on custom VS maps. Your hazard type and properties are available to the IF/THEN block editor.");
         if (ImGui::SliderFloat("Duration (seconds)", &h.durationSeconds, 0.0f, 120.0f, "%.1f")) s.dirty=true;
         if (ImGui::SliderFloat("Strength", &h.strength, 0.0f, 10.0f, "%.1f")) s.dirty=true;
         if (ImGui::Checkbox("Spreads to nearby targets", &h.spreads)) s.dirty=true;
