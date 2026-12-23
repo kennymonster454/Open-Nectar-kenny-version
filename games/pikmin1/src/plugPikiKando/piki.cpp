@@ -189,6 +189,9 @@ void Piki::subCntCallback()
  */
 f32 Piki::getAttackPower()
 {
+#if defined(PIKI_PC_PORT)
+	if (const auto* custom = pc_modstudio_pikmin_definition(this)) return f32(custom->attack);
+#endif
 	if (mColor == Blue) {
 		return pikiMgr->mPikiParms->mPikiParms.mBlueAttackPower();
 	}
@@ -1325,6 +1328,9 @@ void Piki::initColor(int color)
 	mDefaultColour    = mCurrentColour;
 	mStartBlendColour = mTargetBlendColour = mCurrentColour;
 	mColourBlendRatio                      = 1.0f;
+#if defined(PIKI_PC_PORT)
+	pc_modstudio_apply_pikmin_stats(this);
+#endif
 }
 
 /**
@@ -2404,6 +2410,9 @@ void Piki::setSpeed(f32 speedRatio)
 	f32 min = pikiMgr->mPikiParms->mPikiParms.mMinMoveSpeed() * scale;
 
 	mMoveSpeed = (max - min) * speedRatio + min;
+#if defined(PIKI_PC_PORT)
+	if (const auto* custom = pc_modstudio_pikmin_definition(this)) mMoveSpeed *= custom->speed;
+#endif
 }
 
 /**
@@ -2420,8 +2429,11 @@ f32 Piki::getSpeed(f32 speedRatio)
 	}
 
 	f32 min = pikiMgr->mPikiParms->mPikiParms.mMinMoveSpeed() * scale;
-
-	return (max - min) * speedRatio + min;
+	f32 speed = (max - min) * speedRatio + min;
+#if defined(PIKI_PC_PORT)
+	if (const auto* custom = pc_modstudio_pikmin_definition(this)) speed *= custom->speed;
+#endif
+	return speed;
 }
 
 /**
@@ -2439,6 +2451,9 @@ void Piki::setSpeed(f32 speedRatio, immut Vector3f& direction)
 	}
 
 	mMoveSpeed      = (max - min) * speedRatio + min;
+#if defined(PIKI_PC_PORT)
+	if (const auto* custom = pc_modstudio_pikmin_definition(this)) mMoveSpeed *= custom->speed;
+#endif
 	mTargetVelocity = mMoveSpeed * direction;
 }
 
@@ -2458,6 +2473,9 @@ void Piki::setSpeed(f32 speedRatio, f32 angle)
 	f32 min = pikiMgr->mPikiParms->mPikiParms.mMinMoveSpeed() * scale;
 
 	mMoveSpeed = (max - min) * speedRatio + min;
+#if defined(PIKI_PC_PORT)
+	if (const auto* custom = pc_modstudio_pikmin_definition(this)) mMoveSpeed *= custom->speed;
+#endif
 	mTargetVelocity.set(mMoveSpeed * cosf(angle), 0.0f, mMoveSpeed * sinf(angle));
 }
 
