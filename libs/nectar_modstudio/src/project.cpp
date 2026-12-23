@@ -352,13 +352,51 @@ std::vector<ValidationIssue> validateProject(const ModProject& p)
 }
 
 float hazardDamageMultiplier(const ModProject& p,const std::string& pikminType,
-                             const std::string& hazardType,const std::string& hazardEffect)
+                             const std::string& hazardType,const std::string& hazardEffect,
+                             const std::string& hazardPropertyKey,const std::string& hazardPropertyValue)
 {
     for (const auto& r:p.hazardRules) {
         if (r.pikminType!=pikminType||r.hazardType!=hazardType) continue;
         if (!r.hazardEffect.empty()&&r.hazardEffect!=hazardEffect) continue;
+        if (!r.hazardPropertyKey.empty()&&
+            (r.hazardPropertyKey!=hazardPropertyKey||r.hazardPropertyValue!=hazardPropertyValue)) continue;
         return r.ignoreDamage?0.0f:r.damageMultiplier;
     }
     return 1.0f;
+}
+
+bool shouldTriggerAttack(const AttackDefinition& attack,const AttackContext& context)
+{
+    switch(attack.trigger) {
+    case AttackTrigger::OnSight: return context.targetVisible;
+    case AttackTrigger::OnTouch: return context.targetTouching;
+    case AttackTrigger::OnLowHealth: return context.ownerHealthFraction<=0.25f;
+    case AttackTrigger::OnTimer: return context.elapsedSeconds>=std::max(0.0f,attack.cooldownSeconds);
+    case AttackTrigger::Custom: return context.customTrigger;
+    }
+    return false;
+}
+
+AnimationSample sampleAnimation(const AnimationClip& clip,float timeSeconds)
+{
+    AnimationSample result;
+    if(clip.keyframes.empty()) return result;
+    const float duration=std::max(0.001f,clip.durationSeconds);
+    float t=std::clamp(timeSeconds,0.0f,duration);
+    if(clip.loop) t=std::fmod(std::max(0.0f,timeSeconds),duration);
+    const AnimationKeyframe* before=&clip.keyframes.front();
+    const AnimationKeyframe* after=before;
+    for(const auto& frame:clip.keyframes) {
+        if(frame.timeSeconds<=t) before=&frame;
+        if(frame.timeSeconds>=t) {after=&frame;break;}
+        after=&frame;
+    }
+    const float span=after->timeSeconds-before->timeSeconds;
+    const float alpha=span>0.0001f?std::clamp((t-before->timeSeconds)/span,0.0f,1.0f):0.0f;
+    result.pose=alpha<0.5f?before->pose:after->pose;
+    result.moveX=before->moveX+(after->moveX-before->moveX)*alpha;
+    result.moveY=before->moveY+(after->moveY-before->moveY)*alpha;
+    result.moveZ=before->moveZ+(after->moveZ-before->moveZ)*alpha;
+    return result;
 }
 } // namespace nectar::modstudio
