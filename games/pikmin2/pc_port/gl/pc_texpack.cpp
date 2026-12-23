@@ -429,12 +429,13 @@ struct PackImage {
 static bool load_pack_image(const fs::path& path, PackImage& out)
 {
     if (path.extension() == ".png") {
-        std::ifstream in(path, std::ios::binary);
-        std::vector<uint8_t> file((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-        if (file.empty()) return false;
+        // Read PNGs through stb's file API instead of first copying the entire
+        // compressed archive member into a second byte vector. HD mobile packs
+        // contain large PNGs; avoiding that extra full-file allocation lowers
+        // peak memory while the decoded RGBA image is prepared for GLES.
+        const std::string filename = path.string();
         int w = 0, h = 0, channels = 0;
-        unsigned char* px = stbi_load_from_memory(file.data(), static_cast<int>(file.size()),
-                                                  &w, &h, &channels, 4);
+        unsigned char* px = stbi_load(filename.c_str(), &w, &h, &channels, 4);
         if (!px || w <= 0 || h <= 0) return false;
         PackLevel base;
         base.width = static_cast<uint32_t>(w);
