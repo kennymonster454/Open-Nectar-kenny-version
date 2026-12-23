@@ -170,7 +170,7 @@ void drawPikmin(EditorState& s)
         if (ImGui::SliderInt("Attack", &p.attack, 0, 500)) s.dirty = true;
         if (ImGui::SliderFloat("Speed", &p.speed, 0.1f, 5.0f, "%.1f")) s.dirty = true;
         copyText(s.model, sizeof(s.model), p.model);
-        if (ImGui::InputText("Model asset ID", s.model, sizeof(s.model))) { p.model=s.model; s.dirty=true; }
+        if (ImGui::InputText("Installed character pack ID", s.model, sizeof(s.model))) { p.model=s.model; s.dirty=true; }
         const char* baseColors[]={"Red","Yellow","Blue"};
         int baseColor=p.baseColor=="red"?0:(p.baseColor=="yellow"?1:2);
         if(ImGui::Combo("Replaces base color",&baseColor,baseColors,3)) {
