@@ -523,7 +523,7 @@ void drawBulborbs(EditorState& s)
     }
 }
 
-bool exportPlayableMap(EditorState& s, const MapDefinition& map)
+bool exportPlayableMap(EditorState& s, MapDefinition& map)
 {
     namespace fs = std::filesystem;
     if (s.dataDirectory.empty()) {
@@ -607,6 +607,12 @@ bool exportPlayableMap(EditorState& s, const MapDefinition& map)
     fs::path destination=parent/fs::u8path(map.id);
     for(int suffix=2;fs::exists(destination,ec)&&!ec;++suffix)
         destination=parent/fs::u8path(map.id+"_"+std::to_string(suffix));
+    const std::string installedId=destination.filename().u8string();
+    if(installedId!=map.id) {
+        map.id=installedId;
+        s.dirty=true;
+        if(!saveProject(s)) {s.exportMessage="The map folder name changed, but the updated project could not be saved.";return false;}
+    }
     fs::create_directories(destination,ec);
     if(ec) {s.exportMessage="Could not create the map folder: "+ec.message();return false;}
     {
