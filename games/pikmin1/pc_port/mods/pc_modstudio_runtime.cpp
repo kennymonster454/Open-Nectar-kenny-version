@@ -20,7 +20,7 @@ struct ContactState {
     float elapsed = 0.0f;
 };
 std::unordered_map<Piki*,ContactState> sContacts;
-struct TekiState { std::string id; std::vector<float> attackTimers; };
+struct TekiState { std::string id; std::vector<float> attackTimers; int mapSerial = -1; };
 std::unordered_map<BTeki*,TekiState> sTekiStates;
 
 const char* baseColorName(int color)
@@ -87,20 +87,26 @@ void pc_modstudio_runtime_tick_teki(BTeki* teki)
         sTekiStates.erase(teki);
         return;
     }
-    const float nx=(teki->mSRT.t.x-world->minX)/(world->maxX-world->minX);
-    const float nz=(teki->mSRT.t.z-world->minZ)/(world->maxZ-world->minZ);
-    const int cellX=int(std::floor(nx*map->width));
-    const int cellY=int(std::floor(nz*map->height));
-    const nectar::modstudio::MapObjectDefinition* placement=nullptr;
-    for(const auto& object:map->objects)
-        if(object.kind=="enemy"&&object.x==cellX&&object.y==cellY) {placement=&object;break;}
-    if(!placement) {sTekiStates.erase(teki);return;}
-    const nectar::modstudio::BulborbDefinition* definition=nullptr;
-    for(const auto& bulborb:project->bulborbs)
-        if(bulborb.id==placement->assetId) {definition=&bulborb;break;}
-    if(!definition) {sTekiStates.erase(teki);return;}
-
     TekiState& state=sTekiStates[teki];
+    const int mapSerial=pc_vs_map_serial();
+    if(state.mapSerial!=mapSerial) {state=TekiState{};state.mapSerial=mapSerial;}
+    const nectar::modstudio::BulborbDefinition* definition=nullptr;
+    if(!state.id.empty()) {
+        for(const auto& bulborb:project->bulborbs) if(bulborb.id==state.id) {definition=&bulborb;break;}
+    }
+    if(!definition) {
+        const float nx=(teki->mSRT.t.x-world->minX)/(world->maxX-world->minX);
+        const float nz=(teki->mSRT.t.z-world->minZ)/(world->maxZ-world->minZ);
+        const int cellX=int(std::floor(nx*map->width));
+        const int cellY=int(std::floor(nz*map->height));
+        for(const auto& object:map->objects) {
+            if(object.kind!="enemy"||object.x!=cellX||object.y!=cellY) continue;
+            for(const auto& bulborb:project->bulborbs)
+                if(bulborb.id==object.assetId) {definition=&bulborb;break;}
+            if(definition) break;
+        }
+    }
+    if(!definition) {sTekiStates.erase(teki);return;}
     if(state.id!=definition->id) {
         state.id=definition->id;
         state.attackTimers.clear();
@@ -173,6 +179,9 @@ void pc_modstudio_runtime_tick_teki(BTeki* teki)
         state.attackTimers[i]=0.0f;
     }
 }
+
+void pc_modstudio_runtime_forget_piki(Piki* piki) { if(piki) sContacts.erase(piki); }
+void pc_modstudio_runtime_forget_teki(BTeki* teki) { if(teki) sTekiStates.erase(teki); }
 
 void pc_modstudio_runtime_tick(Piki* piki)
 {
