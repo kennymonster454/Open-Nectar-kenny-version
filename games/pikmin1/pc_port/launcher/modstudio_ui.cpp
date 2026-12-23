@@ -448,6 +448,13 @@ void drawBulborbs(EditorState& s)
                 if(ImGui::SliderFloat("Move Z",&f.moveZ,-10.0f,10.0f)) s.dirty=true;
                 copyText(s.propertyValue,sizeof(s.propertyValue),f.pose);
                 if(ImGui::InputText("Pose / animation asset",s.propertyValue,sizeof(s.propertyValue))) {f.pose=s.propertyValue;s.dirty=true;}
+                section("RIG JOINTS");
+                if(ImGui::SliderFloat("Body tilt",&f.bodyAngle,-80.0f,80.0f,"%.0f deg")) s.dirty=true;
+                if(ImGui::SliderFloat("Head tilt",&f.headAngle,-80.0f,80.0f,"%.0f deg")) s.dirty=true;
+                if(ImGui::SliderFloat("Left arm",&f.leftArmAngle,-120.0f,120.0f,"%.0f deg")) s.dirty=true;
+                if(ImGui::SliderFloat("Right arm",&f.rightArmAngle,-120.0f,120.0f,"%.0f deg")) s.dirty=true;
+                if(ImGui::SliderFloat("Left leg",&f.leftLegAngle,-90.0f,90.0f,"%.0f deg")) s.dirty=true;
+                if(ImGui::SliderFloat("Right leg",&f.rightLegAngle,-90.0f,90.0f,"%.0f deg")) s.dirty=true;
             }
             section("MOTION PREVIEW");
             if(ImGui::Button(s.previewPlaying?"Pause preview":"Play preview",ImVec2(180,44))) s.previewPlaying=!s.previewPlaying;
@@ -466,15 +473,38 @@ void drawBulborbs(EditorState& s)
             const ImVec2 origin=ImGui::GetCursorScreenPos();
             const ImVec2 area=ImGui::GetContentRegionAvail();
             preview->AddRectFilled(origin,ImVec2(origin.x+area.x,origin.y+104),IM_COL32(18,54,24,255),12.0f);
-            const ImVec2 actor(origin.x+area.x*0.5f+px*area.x*0.035f,origin.y+52.0f-py*4.0f);
-            preview->AddLine(ImVec2(origin.x+12,origin.y+52),ImVec2(origin.x+area.x-12,origin.y+52),IM_COL32(140,180,140,100),1.0f);
-            preview->AddCircleFilled(actor,14.0f,IM_COL32(255,168,54,255),24);
-            preview->AddCircle(actor,14.0f,IM_COL32(255,235,190,255),24,2.0f);
+            preview->AddLine(ImVec2(origin.x+12,origin.y+96),ImVec2(origin.x+area.x-12,origin.y+96),IM_COL32(140,180,140,100),1.0f);
+            auto pointFrom=[](const ImVec2& start,float degrees,float length) {
+                const float radians=degrees*3.14159265f/180.0f;
+                return ImVec2(start.x+std::sin(radians)*length,start.y-std::cos(radians)*length);
+            };
+            const ImVec2 hip(origin.x+area.x*0.5f+px*3.0f,origin.y+82.0f-py*3.0f);
+            const ImVec2 shoulders=pointFrom(hip,pose.bodyAngle,25.0f);
+            const ImVec2 head=pointFrom(shoulders,pose.headAngle,13.0f);
+            const ImVec2 leftShoulder(shoulders.x-7.0f,shoulders.y+6.0f);
+            const ImVec2 rightShoulder(shoulders.x+7.0f,shoulders.y+6.0f);
+            const ImVec2 leftHand=pointFrom(leftShoulder,-90.0f+pose.leftArmAngle,19.0f);
+            const ImVec2 rightHand=pointFrom(rightShoulder,90.0f+pose.rightArmAngle,19.0f);
+            const ImVec2 leftHip(hip.x-5.0f,hip.y);
+            const ImVec2 rightHip(hip.x+5.0f,hip.y);
+            const ImVec2 leftFoot=pointFrom(leftHip,200.0f+pose.leftLegAngle,22.0f);
+            const ImVec2 rightFoot=pointFrom(rightHip,160.0f+pose.rightLegAngle,22.0f);
+            const ImU32 bodyColor=IM_COL32(255,168,54,255);
+            const ImU32 outline=IM_COL32(255,235,190,255);
+            preview->AddLine(hip,shoulders,bodyColor,9.0f);
+            preview->AddLine(leftShoulder,leftHand,bodyColor,6.0f);
+            preview->AddLine(rightShoulder,rightHand,bodyColor,6.0f);
+            preview->AddLine(leftHip,leftFoot,bodyColor,7.0f);
+            preview->AddLine(rightHip,rightFoot,bodyColor,7.0f);
+            preview->AddCircleFilled(head,9.0f,bodyColor,20);
+            preview->AddCircle(head,9.0f,outline,20,2.0f);
+            preview->AddCircleFilled(shoulders,4.0f,outline,12);
+            preview->AddCircleFilled(hip,4.0f,outline,12);
             ImGui::Dummy(ImVec2(area.x,108));
             ImGui::EndChild();
             ImGui::Text("Pose asset: %s",pose.pose.empty()?"(none)":pose.pose.c_str());
             ImGui::Text("Position: X %.2f  Y %.2f  Z %.2f",pose.moveX,pose.moveY,pose.moveZ);
-            ImGui::TextWrapped("This is a movement/pose timeline preview. A loaded custom 3D mesh and in-game animation playback still need the game animation runtime hookup.");
+            ImGui::TextWrapped("Animate the body, head, arms and legs at each keyframe. This is an editable 2D rig preview; custom 3D mesh skinning and in-game animation playback still need the game animation runtime hookup.");
         }
     }
 }
