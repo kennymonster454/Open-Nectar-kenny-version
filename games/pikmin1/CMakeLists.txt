@@ -1097,6 +1097,7 @@ if(ANDROID AND NOT TARGET nectar_launcher)
     add_library(nectar_launcher SHARED
         pc_port/launcher/launcher_android_main.cpp
         pc_port/launcher/launcher_gui.cpp
+        pc_port/launcher/modstudio_ui.cpp
         # Botón Content (mapas, campañas y personajes), como en escritorio.
         pc_port/launcher/content_manager.cpp
         pc_port/launcher/content_dialog.cpp
@@ -1192,6 +1193,7 @@ if(PIKMIN_BUILD_LAUNCHER)
     add_executable(pikmin_launcher
         pc_port/launcher/launcher_main.cpp
         pc_port/launcher/launcher_gui.cpp
+        pc_port/launcher/modstudio_ui.cpp
         # Botón Content: mapas, campañas y personajes de cada juego.
         pc_port/launcher/content_manager.cpp
         pc_port/launcher/content_dialog.cpp
