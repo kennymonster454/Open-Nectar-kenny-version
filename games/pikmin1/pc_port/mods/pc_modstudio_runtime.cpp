@@ -39,7 +39,7 @@ const char* baseColorName(int color)
     }
 }
 
-const nectar::modstudio::HazardDefinition* findHazard(
+const nectar::modstudio::HazardDefinition* findHazardAt(
     const nectar::modstudio::ModProject& project,
     const nectar::modstudio::MapDefinition& map,int x,int y)
 {
@@ -54,6 +54,21 @@ const nectar::modstudio::HazardDefinition* findHazard(
     }
     for(const auto& hazard:project.hazards)
         if(hazard.id==hazardId||hazard.hazardType==hazardId) return &hazard;
+    return nullptr;
+}
+
+const nectar::modstudio::HazardDefinition* findHazard(
+    const nectar::modstudio::ModProject& project,
+    const nectar::modstudio::MapDefinition& map,int x,int y)
+{
+    if(const auto* direct=findHazardAt(project,map,x,y)) return direct;
+    const int offsets[4][2]={{1,0},{-1,0},{0,1},{0,-1}};
+    for(const auto& offset:offsets) {
+        const int nx=x+offset[0],ny=y+offset[1];
+        if(nx<0||ny<0||nx>=map.width||ny>=map.height) continue;
+        const auto* nearby=findHazardAt(project,map,nx,ny);
+        if(nearby&&nearby->spreads) return nearby;
+    }
     return nullptr;
 }
 
