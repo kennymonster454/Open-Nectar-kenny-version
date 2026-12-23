@@ -49,6 +49,7 @@ struct EditorState {
     char model[256] = "";
     int mapTile = int(MapTile::Floor);
     int selectedMap = -1;
+    bool previewPlaying = false;
 };
 
 EditorState& editor() { static EditorState s; return s; }
@@ -271,6 +272,11 @@ void drawBlocks(EditorState& s)
             if(!selectedHazard.properties.empty()) {
                 std::vector<const char*> propertyLabels;
                 for(const auto& property:selectedHazard.properties) propertyLabels.push_back(property.label.c_str());
+                if(r.hazardPropertyKey.empty()) {
+                    r.hazardPropertyKey=selectedHazard.properties.front().key;
+                    r.hazardPropertyValue=selectedHazard.properties.front().value;
+                    s.dirty=true;
+                }
                 int propertyIndex=0;
                 for(int i=0;i<int(selectedHazard.properties.size());++i)
                     if(selectedHazard.properties[size_t(i)].key==r.hazardPropertyKey) propertyIndex=i;
@@ -400,6 +406,14 @@ void drawBulborbs(EditorState& s)
                 if(ImGui::InputText("Pose / animation asset",s.propertyValue,sizeof(s.propertyValue))) {f.pose=s.propertyValue;s.dirty=true;}
             }
             section("MOTION PREVIEW");
+            if(ImGui::Button(s.previewPlaying?"Pause preview":"Play preview",ImVec2(180,44))) s.previewPlaying=!s.previewPlaying;
+            if(s.previewPlaying) {
+                s.previewTime+=ImGui::GetIO().DeltaTime;
+                if(s.previewTime>=c.durationSeconds) {
+                    if(c.loop) s.previewTime=std::fmod(s.previewTime,std::max(0.1f,c.durationSeconds));
+                    else {s.previewTime=c.durationSeconds;s.previewPlaying=false;}
+                }
+            }
             ImGui::SliderFloat("Preview time",&s.previewTime,0.0f,c.durationSeconds,"%.2f s");
             float px=0.0f,py=0.0f;
             if(!c.keyframes.empty()) {
