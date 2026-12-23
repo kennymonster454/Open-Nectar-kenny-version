@@ -5,8 +5,9 @@
 
 namespace nectar::modstudio {
 
-// Data-first mod format. The UI edits these same records; the game runtime
-// evaluates hazard rules without executing user-supplied native code.
+// Definitions are editable by the in-app touch UI and serialized in a mod
+// project. The game must interpret these declarative actions; mod files never
+// contain executable native code.
 struct PikminDefinition {
     std::string id;
     std::string name;
@@ -17,10 +18,55 @@ struct PikminDefinition {
     std::string model;
 };
 
+enum class PropertyType { Text, Number, Toggle, Choice };
+struct HazardProperty {
+    std::string key;       // stable key exposed to the block palette
+    std::string label;     // human-readable editor label
+    PropertyType type = PropertyType::Text;
+    std::string value;
+    std::vector<std::string> choices;
+};
+
 struct HazardDefinition {
     std::string id;
     std::string name;
     std::string description;
+    std::string hazardType; // e.g. FUNGI; exposed as hazard.type_is
+    std::string effect;     // e.g. POISON; exposed as hazard.effect_is
+    float durationSeconds = 0.0f;
+    float strength = 1.0f;
+    bool spreads = false;
+    std::vector<HazardProperty> properties;
+};
+
+enum class AttackTrigger { OnSight, OnTouch, OnLowHealth, OnTimer, Custom };
+enum class AttackAction { ContactDamage, Projectile, AreaEffect, ApplyStatus, Summon, Custom };
+struct AttackDefinition {
+    std::string id;
+    std::string name;
+    AttackTrigger trigger = AttackTrigger::OnSight;
+    AttackAction action = AttackAction::ContactDamage;
+    float damage = 10.0f;
+    float range = 1.0f;
+    float cooldownSeconds = 1.0f;
+    std::string effect;       // status/effect identifier for block rules
+    std::string projectile;   // optional projectile identifier
+    std::string animation;    // animation clip played while attacking
+};
+
+struct AnimationKeyframe {
+    float timeSeconds = 0.0f;
+    std::string pose;         // pose/model asset identifier
+    float moveX = 0.0f;
+    float moveY = 0.0f;
+    float moveZ = 0.0f;
+};
+struct AnimationClip {
+    std::string id;
+    std::string name;
+    float durationSeconds = 1.0f;
+    bool loop = false;
+    std::vector<AnimationKeyframe> keyframes;
 };
 
 struct BulborbDefinition {
@@ -31,21 +77,21 @@ struct BulborbDefinition {
     int damage = 10;
     float speed = 1.0f;
     std::string model;
+    std::vector<AttackDefinition> attacks;
+    std::vector<AnimationClip> animations;
 };
 
-// A visual block rule currently supports:
-// IF Pikmin Type is <pikminType>
-// AND Hazard Type is <hazardType>
-// THEN Ignore Damage
+// Visual block rule: IF Pikmin Type is X AND Hazard Type is Y THEN ...
 struct HazardRule {
     std::string pikminType;
     std::string hazardType;
+    std::string hazardEffect; // optional condition, e.g. FUNGI's POISON effect
     bool ignoreDamage = true;
     float damageMultiplier = 1.0f;
 };
 
 struct ModProject {
-    int formatVersion = 1;
+    int formatVersion = 2;
     std::string id;
     std::string name = "New Pikmin Mod";
     std::string author;
@@ -60,14 +106,11 @@ struct ValidationIssue {
     std::string message;
 };
 
-// Parse and serialize a project JSON document. No filesystem or game globals.
 bool parseProject(const std::string& json, ModProject& out, std::string& error);
 std::string writeProject(const ModProject& project, std::string& error);
 std::vector<ValidationIssue> validateProject(const ModProject& project);
 
-// Returns the multiplier to apply to hazard damage. A matching ignore-damage
-// block returns 0; otherwise the matching rule's multiplier or 1 is returned.
 float hazardDamageMultiplier(const ModProject& project, const std::string& pikminType,
-                             const std::string& hazardType);
+                             const std::string& hazardType, const std::string& hazardEffect = {});
 
 } // namespace nectar::modstudio
