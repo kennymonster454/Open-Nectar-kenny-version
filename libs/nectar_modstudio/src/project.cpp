@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <set>
+#include <utility>
 
 #include <nlohmann/json.hpp>
 
@@ -319,9 +320,14 @@ std::vector<ValidationIssue> validateProject(const ModProject& p)
             issues.push_back({true,"Map needs a name and dimensions between 4 and 64: "+map.id});
         if (map.tiles.size()!=size_t(std::max(0,map.width)*std::max(0,map.height)))
             issues.push_back({true,"Map tile count does not match its dimensions: "+map.id});
+        for (int tile : map.tiles) {
+            if (tile < int(MapTile::Empty) || tile > int(MapTile::Spawn))
+                issues.push_back({true,"Map contains an unknown tile type: "+map.id});
+        }
         for (const auto& object:map.objects) {
-            if (!validId(object.id)||object.x<0||object.y<0||object.x>=map.width||object.y>=map.height)
-                issues.push_back({true,"Map object has an invalid ID or position: "+object.id});
+            if (!validId(object.id)||object.x<0||object.y<0||object.x>=map.width||object.y>=map.height||
+                (object.kind!="enemy"&&object.kind!="object"&&object.kind!="hazard"&&object.kind!="spawn"))
+                issues.push_back({true,"Map object has an invalid ID, type or position: "+object.id});
         }
     }
     for (const auto& rule:p.hazardRules) {
