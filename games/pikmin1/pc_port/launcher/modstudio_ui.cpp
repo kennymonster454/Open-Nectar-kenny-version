@@ -2,12 +2,14 @@
 
 #include "imgui.h"
 #include "nectar_modstudio/project.h"
+#include "nectar_mapcore/map.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <filesystem>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -51,6 +53,8 @@ struct EditorState {
     int mapTile = int(MapTile::Floor);
     int selectedMap = -1;
     bool previewPlaying = false;
+    std::string dataDirectory;
+    std::string exportMessage;
 };
 
 EditorState& editor() { static EditorState s; return s; }
@@ -453,6 +457,104 @@ void drawBulborbs(EditorState& s)
     }
 }
 
+bool exportPlayableMap(EditorState& s, const MapDefinition& map)
+{
+    namespace fs = std::filesystem;
+    if (s.dataDirectory.empty()) {
+        s.exportMessage = "The game data folder is not available. Choose the Android data folder first.";
+        return false;
+    }
+    const auto issues = validateProject(s.project);
+    for (const auto& issue : issues) if (issue.error) {
+        s.exportMessage = "Fix project validation errors before exporting: " + issue.message;
+        return false;
+    }
+
+    nectar::MapDoc doc = nectar::defaultMapDoc();
+    doc.name = map.name;
+    doc.author = s.project.author;
+    doc.modes = nectar::MAPMODE_VS;
+    doc.symmetric = false;
+    doc.minX = -1600.0; doc.maxX = 1600.0;
+    doc.minZ = -900.0; doc.maxZ = 900.0;
+    doc.terrain = nectar::DocTerrain{};
+    doc.terrain.none = true;
+    doc.terrain.grid = false;
+    doc.terrain.heights.clear();
+    doc.terrain.floor.clear();
+    doc.terrain.water.clear();
+    doc.terrain.layers.clear();
+    doc.terrain.palette.clear();
+    doc.blocks.clear();
+    const double tileW = (doc.maxX-doc.minX)/double(map.width);
+    const double tileH = (doc.maxZ-doc.minZ)/double(map.height);
+    const nectar::DocMaterial floorMaterial{"courses/practice/practice.mod",14,2,0};
+    const nectar::DocMaterial wallMaterial{"courses/practice/practice.mod",0,1,0};
+    for (int y=0;y<map.height;++y) for (int x=0;x<map.width;++x) {
+        const size_t at=size_t(y*map.width+x);
+        const int tile=at<map.tiles.size()?map.tiles[at]:int(MapTile::Empty);
+        if(tile==int(MapTile::Empty)) continue;
+        nectar::DocBlock block;
+        block.x=doc.minX+(double(x)+0.5)*tileW;
+        block.z=doc.minZ+(double(y)+0.5)*tileH;
+        block.sx=tileW; block.sz=tileH; block.sy=60.0;
+        if(tile==int(MapTile::Wall)) {block.kind="wall";block.sy=180.0;block.material=wallMaterial;}
+        else if(tile==int(MapTile::Water)) {block.kind="water";block.sy=80.0;block.material=floorMaterial;}
+        else {block.kind="ground";block.material=floorMaterial;}
+        doc.blocks.push_back(block);
+    }
+    for(const auto& object:map.objects) {
+        const double x=doc.minX+(double(object.x)+0.5)*tileW;
+        const double z=doc.minZ+(double(object.y)+0.5)*tileH;
+        if(object.kind=="enemy") {
+            bool known=false;
+            for(const auto& type:nectar::enemyTypes()) if(type.id==object.assetId) known=true;
+            if(known) {nectar::DocEnemy enemy;enemy.type=object.assetId;enemy.x=x;enemy.z=z;doc.enemies.push_back(enemy);}
+        } else if(object.kind=="object") {
+            bool known=false;
+            for(const auto& type:nectar::objectKinds()) if(type.id==object.assetId) known=true;
+            if(known) {nectar::DocObject nativeObject;nativeObject.kind=object.assetId;nativeObject.x=x;nativeObject.z=z;doc.objects.push_back(nativeObject);}
+        } else if(object.kind=="spawn") {
+            doc.bases[0]={0,x,z,0.0,{}};
+            doc.bases[1]={1,-x,-z,3.141592653589793,{}};
+        }
+    }
+
+    const std::string mapJson=nectar::writeMapDoc(doc);
+    nectar::MapDoc checked;
+    std::string error;
+    if(!nectar::parseMapDoc(mapJson,checked,error)) {
+        s.exportMessage="Open Nectar rejected the generated map: "+error;
+        return false;
+    }
+    std::error_code ec;
+    fs::path parent=fs::u8path(s.dataDirectory)/"user"/"maps";
+    fs::create_directories(parent,ec);
+    if(ec) {s.exportMessage="Could not create the game's maps folder: "+ec.message();return false;}
+    fs::path destination=parent/fs::u8path(map.id);
+    for(int suffix=2;fs::exists(destination,ec)&&!ec;++suffix)
+        destination=parent/fs::u8path(map.id+"_"+std::to_string(suffix));
+    fs::create_directories(destination,ec);
+    if(ec) {s.exportMessage="Could not create the map folder: "+ec.message();return false;}
+    {
+        std::ofstream out(destination/"map.json",std::ios::binary|std::ios::trunc);
+        if(!out||!out.write(mapJson.data(),std::streamsize(mapJson.size()))) {
+            s.exportMessage="Could not write map.json.";return false;
+        }
+    }
+    std::string projectError;
+    const std::string sidecar=writeProject(s.project,projectError);
+    if(sidecar.empty()) {s.exportMessage="Map exported, but the Mod Studio sidecar could not be serialized: "+projectError;return false;}
+    {
+        std::ofstream out(destination/"modstudio.json",std::ios::binary|std::ios::trunc);
+        if(!out||!out.write(sidecar.data(),std::streamsize(sidecar.size()))) {
+            s.exportMessage="Map exported, but modstudio.json could not be written.";return false;
+        }
+    }
+    s.exportMessage="Playable map installed in the game's Content list: "+destination.u8string();
+    return true;
+}
+
 void resizeMap(MapDefinition& map, int width, int height)
 {
     std::vector<int> resized(size_t(width * height), int(MapTile::Floor));
@@ -529,6 +631,9 @@ void drawMaps(EditorState& s)
         if(ImGui::SmallButton("Remove")) {map.objects.erase(map.objects.begin()+int(i));s.dirty=true;}
         ImGui::PopID();
     }
+    section("BUILD PLAYABLE MAP");
+    if(actionButton("Build and install map in Open Nectar",true)) exportPlayableMap(s,map);
+    if(!s.exportMessage.empty()) ImGui::TextWrapped("%s",s.exportMessage.c_str());
 }
 
 } // namespace
@@ -536,6 +641,7 @@ void drawMaps(EditorState& s)
 void drawModStudioPage(const std::string& dataDirectory)
 {
     EditorState& s=editor();
+    s.dataDirectory=dataDirectory;
     loadIfNeeded(s,dataDirectory);
     ImGui::BeginChild("##modstudio-page",ImVec2(0,0),false,ImGuiWindowFlags_AlwaysVerticalScrollbar);
     ImGui::Text("MOD STUDIO");
