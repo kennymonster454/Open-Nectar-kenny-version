@@ -394,21 +394,36 @@ void drawBulborbs(EditorState& s)
         auto& a=b.attacks[size_t(s.selectedAttack)];
         copyText(s.attackName,sizeof(s.attackName),a.name);
         if(ImGui::InputText("Attack name",s.attackName,sizeof(s.attackName))) {a.name=s.attackName;s.dirty=true;}
-        const char* triggers[]={"On sight","On touch","On low health","On timer","Custom"};
-        int trigger=int(a.trigger);
-        if(ImGui::Combo("Trigger",&trigger,triggers,5)) {a.trigger=AttackTrigger(trigger);s.dirty=true;}
+        const char* triggers[]={"On sight","On touch","On low health","On timer"};
+        int trigger=std::min(int(a.trigger),3);
+        if(ImGui::Combo("Trigger",&trigger,triggers,4)) {a.trigger=AttackTrigger(trigger);s.dirty=true;}
         const char* actions[]={"Contact damage","Projectile","Area effect","Apply status","Summon enemy","Knockback"};
         int action=int(a.action);
         if(ImGui::Combo("Attack action",&action,actions,6)) {a.action=AttackAction(action);s.dirty=true;}
         if(ImGui::SliderFloat("Damage",&a.damage,0.0f,500.0f,"%.1f")) s.dirty=true;
-        if(ImGui::SliderFloat("Range",&a.range,0.0f,30.0f,"%.1f")) s.dirty=true;
+        if(ImGui::SliderFloat("Range (100 game units per 1)",&a.range,0.0f,30.0f,"%.1f")) s.dirty=true;
         if(ImGui::SliderFloat("Cooldown",&a.cooldownSeconds,0.0f,60.0f,"%.1f s")) s.dirty=true;
-        copyText(s.attackEffect,sizeof(s.attackEffect),a.effect);
-        copyText(s.attackProjectile,sizeof(s.attackProjectile),a.projectile);
+        if(a.action==AttackAction::ApplyStatus) {
+            copyText(s.attackEffect,sizeof(s.attackEffect),a.effect);
+            if(ImGui::InputText("Status ID (FIRE / POISON / DAMAGE)",s.attackEffect,sizeof(s.attackEffect))) {a.effect=s.attackEffect;s.dirty=true;}
+        }
+        if(a.action==AttackAction::Summon) {
+            const auto& summonTypes=nectar::enemyTypes();
+            std::vector<const char*> summonLabels;
+            std::vector<std::string> summonIds;
+            int summonIndex=0;
+            for(const auto& type:summonTypes) if(type.teki>=0) {
+                summonLabels.push_back(type.label);summonIds.push_back(type.id);
+                if(type.id==a.projectile) summonIndex=int(summonIds.size())-1;
+            }
+            if(!summonLabels.empty()&&ImGui::Combo("Summon enemy",&summonIndex,summonLabels.data(),int(summonLabels.size()))) {
+                a.projectile=summonIds[size_t(summonIndex)];s.dirty=true;
+            }
+        } else if(a.action==AttackAction::Projectile) {
+            ImGui::TextWrapped("Uses the selected base enemy's built-in projectile behavior.");
+        }
         copyText(s.attackAnimation,sizeof(s.attackAnimation),a.animation);
-        if(ImGui::InputText("Effect / status ID",s.attackEffect,sizeof(s.attackEffect))) {a.effect=s.attackEffect;s.dirty=true;}
-        if(ImGui::InputText("Projectile / summon enemy ID",s.attackProjectile,sizeof(s.attackProjectile))) {a.projectile=s.attackProjectile;s.dirty=true;}
-        if(ImGui::InputText("Animation clip ID",s.attackAnimation,sizeof(s.attackAnimation))) {a.animation=s.attackAnimation;s.dirty=true;}
+        if(ImGui::InputText("Animation clip ID (preview only)",s.attackAnimation,sizeof(s.attackAnimation))) {a.animation=s.attackAnimation;s.dirty=true;}
         section("TEST ATTACK TRIGGER");
         static bool testVisible=false,testTouching=false,testCustom=false;
         static float testHealth=1.0f,testElapsed=0.0f;
