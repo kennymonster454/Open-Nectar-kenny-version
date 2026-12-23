@@ -222,9 +222,14 @@ void drawHazards(EditorState& s)
         section("CUSTOM PROPERTIES");
         if (ImGui::InputText("Property key", s.propertyKey, sizeof(s.propertyKey))) {}
         if (ImGui::InputText("Property label", s.propertyLabel, sizeof(s.propertyLabel))) {}
-        if (ImGui::InputText("Property value", s.propertyValue, sizeof(s.propertyValue))) {}
         const char* propertyTypes[]={"Text","Number","Toggle","Choice"};
         ImGui::Combo("Property type",&s.propertyType,propertyTypes,4);
+        if(s.propertyType==int(PropertyType::Toggle)) {
+            bool enabled=std::strcmp(s.propertyValue,"true")==0;
+            if(ImGui::Checkbox("Default enabled",&enabled)) copyText(s.propertyValue,sizeof(s.propertyValue),enabled?"true":"false");
+        } else {
+            if (ImGui::InputText("Property value", s.propertyValue, sizeof(s.propertyValue))) {}
+        }
         if(s.propertyType==int(PropertyType::Choice))
             ImGui::InputText("Choice options (comma separated)",s.propertyChoices,sizeof(s.propertyChoices));
         if (actionButton("+ Add property")) {
