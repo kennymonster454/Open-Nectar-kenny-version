@@ -397,7 +397,7 @@ void drawBulborbs(EditorState& s)
         const char* triggers[]={"On sight","On touch","On low health","On timer","Custom"};
         int trigger=int(a.trigger);
         if(ImGui::Combo("Trigger",&trigger,triggers,5)) {a.trigger=AttackTrigger(trigger);s.dirty=true;}
-        const char* actions[]={"Contact damage","Projectile","Area effect","Apply status","Summon","Custom"};
+        const char* actions[]={"Contact damage","Projectile","Area effect","Apply status","Summon enemy","Knockback"};
         int action=int(a.action);
         if(ImGui::Combo("Attack action",&action,actions,6)) {a.action=AttackAction(action);s.dirty=true;}
         if(ImGui::SliderFloat("Damage",&a.damage,0.0f,500.0f,"%.1f")) s.dirty=true;
@@ -407,7 +407,7 @@ void drawBulborbs(EditorState& s)
         copyText(s.attackProjectile,sizeof(s.attackProjectile),a.projectile);
         copyText(s.attackAnimation,sizeof(s.attackAnimation),a.animation);
         if(ImGui::InputText("Effect / status ID",s.attackEffect,sizeof(s.attackEffect))) {a.effect=s.attackEffect;s.dirty=true;}
-        if(ImGui::InputText("Projectile ID",s.attackProjectile,sizeof(s.attackProjectile))) {a.projectile=s.attackProjectile;s.dirty=true;}
+        if(ImGui::InputText("Projectile / summon enemy ID",s.attackProjectile,sizeof(s.attackProjectile))) {a.projectile=s.attackProjectile;s.dirty=true;}
         if(ImGui::InputText("Animation clip ID",s.attackAnimation,sizeof(s.attackAnimation))) {a.animation=s.attackAnimation;s.dirty=true;}
         section("TEST ATTACK TRIGGER");
         static bool testVisible=false,testTouching=false,testCustom=false;
