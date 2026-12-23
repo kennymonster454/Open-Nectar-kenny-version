@@ -161,13 +161,16 @@ void pc_modstudio_runtime_tick_teki(BTeki* teki)
         context.elapsedSeconds=state.attackTimers[i];
         const float cooldown=std::max(0.1f,attack.cooldownSeconds);
         if(state.attackTimers[i]<cooldown||!nectar::modstudio::shouldTriggerAttack(attack,context)) continue;
+        if(attack.action==nectar::modstudio::AttackAction::Summon) {
+            for(const auto& enemy:nectar::enemyTypes())
+                if(enemy.id==attack.projectile&&enemy.teki>=0) {teki->spawnTeki(enemy.teki);break;}
+            state.attackTimers[i]=0.0f;
+            continue;
+        }
         for(const auto& target:targets) {
             if(target.distanceSquared>rangeSquared) continue;
             if(attack.action==nectar::modstudio::AttackAction::ContactDamage&&!target.touching) continue;
-            if(attack.action==nectar::modstudio::AttackAction::Summon) {
-                for(const auto& enemy:nectar::enemyTypes())
-                    if(enemy.id==attack.projectile&&enemy.teki>=0) {teki->spawnTeki(enemy.teki);break;}
-            } else if(attack.action==nectar::modstudio::AttackAction::Custom) {
+            if(attack.action==nectar::modstudio::AttackAction::Custom) {
                 target.piki->stimulate(InteractFlick(teki,80.0f,attack.damage,teki->mSRT.rot.y));
             } else if(attack.action==nectar::modstudio::AttackAction::Projectile) {
                 teki->shootBall(*target.piki);
