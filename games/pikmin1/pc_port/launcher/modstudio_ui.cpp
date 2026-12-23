@@ -392,7 +392,9 @@ void drawMaps(EditorState& s)
     if(ImGui::InputText("Map name",s.name,sizeof(s.name))) {map.name=s.name;s.dirty=true;}
     if(ImGui::InputText("Map ID",s.id,sizeof(s.id))) {map.id=s.id;s.dirty=true;}
     int width=map.width,height=map.height;
-    if(ImGui::SliderInt("Width",&width,4,32)||ImGui::SliderInt("Height",&height,4,32)) {resizeMap(map,width,height);s.dirty=true;}
+    const bool widthChanged=ImGui::SliderInt("Width",&width,4,32);
+    const bool heightChanged=ImGui::SliderInt("Height",&height,4,32);
+    if(widthChanged||heightChanged) {resizeMap(map,width,height);s.dirty=true;}
     const char* tiles[]={"Empty","Floor","Wall","Water","Hazard","Spawn"};
     ImGui::Text("Selected paint tile");
     ImGui::SetNextItemWidth(-1);
@@ -448,9 +450,10 @@ void drawModStudioPage(const std::string& dataDirectory)
     drawProject(s);
     ImGui::Spacing();
     const char* pages[]={"Pikmin","Hazards","Blocks","Bulborbs","Maps"};
+    const float pageButtonWidth=(ImGui::GetContentRegionAvail().x-24.0f)/5.0f;
     for(int i=0;i<5;++i) {
         if(i) ImGui::SameLine(0,6);
-        if(ImGui::Button(pages[i],ImVec2(ImGui::GetContentRegionAvail().x/float(5-i)-8,44))) s.page=i;
+        if(ImGui::Button(pages[i],ImVec2(pageButtonWidth,44))) s.page=i;
     }
     ImGui::Separator();
     switch(s.page) {
