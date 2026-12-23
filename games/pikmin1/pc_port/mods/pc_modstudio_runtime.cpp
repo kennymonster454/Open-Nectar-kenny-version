@@ -112,6 +112,7 @@ void pc_modstudio_runtime_tick_teki(BTeki* teki)
         state.attackTimers.clear();
         for(const auto& attack:definition->attacks)
             state.attackTimers.push_back(std::max(0.1f,attack.cooldownSeconds));
+        if(definition->attacks.empty()) state.attackTimers.push_back(1.0f);
         teki->mMaxHealth=float(std::max(1,definition->health));
         teki->mHealth=teki->mMaxHealth;
     }
@@ -137,9 +138,10 @@ void pc_modstudio_runtime_tick_teki(BTeki* teki)
         }
     }
     if(definition->attacks.empty()) {
-        if(touching) {
+        if(touching&&state.attackTimers[0]>=1.0f) {
             for(const auto& target:targets) if(target.touching)
                 target.piki->stimulate(InteractAttack(teki,nullptr,float(definition->damage),false));
+            state.attackTimers[0]=0.0f;
         }
         return;
     }
@@ -162,9 +164,12 @@ void pc_modstudio_runtime_tick_teki(BTeki* teki)
         for(const auto& target:targets) {
             if(target.distanceSquared>rangeSquared) continue;
             if(attack.action==nectar::modstudio::AttackAction::ContactDamage&&!target.touching) continue;
-            if(attack.action==nectar::modstudio::AttackAction::Summon||
-               attack.action==nectar::modstudio::AttackAction::Custom) continue;
-            if(attack.action==nectar::modstudio::AttackAction::Projectile) {
+            if(attack.action==nectar::modstudio::AttackAction::Summon) {
+                for(const auto& enemy:nectar::enemyTypes())
+                    if(enemy.id==attack.projectile&&enemy.teki>=0) {teki->spawnTeki(enemy.teki);break;}
+            } else if(attack.action==nectar::modstudio::AttackAction::Custom) {
+                target.piki->stimulate(InteractFlick(teki,80.0f,attack.damage,teki->mSRT.rot.y));
+            } else if(attack.action==nectar::modstudio::AttackAction::Projectile) {
                 teki->shootBall(*target.piki);
             } else if(attack.action==nectar::modstudio::AttackAction::ApplyStatus) {
                 if(attack.effect=="FIRE") target.piki->stimulate(InteractFire(teki,attack.damage));
