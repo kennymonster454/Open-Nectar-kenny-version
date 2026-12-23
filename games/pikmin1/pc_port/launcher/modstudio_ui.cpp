@@ -4,6 +4,7 @@
 #include "nectar_modstudio/project.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
