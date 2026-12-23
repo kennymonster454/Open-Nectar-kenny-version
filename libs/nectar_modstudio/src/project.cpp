@@ -143,6 +143,8 @@ Json toJson(const ModProject& p)
         });
         if (!r.hazardEffect.empty())
             conditions.push_back({{"block","hazard.effect_is"},{"value",r.hazardEffect}});
+        if (!r.hazardPropertyKey.empty())
+            conditions.push_back({{"block","hazard.property_is"},{"key",r.hazardPropertyKey},{"value",r.hazardPropertyValue}});
         j["blocks"].push_back({{"when",conditions},
             {"then",{{"block",r.ignoreDamage ? "hazard.ignore_damage" : "hazard.damage_multiplier"},
                      {"value",r.damageMultiplier}}}});
@@ -242,6 +244,10 @@ bool parseProject(const std::string& source, ModProject& out, std::string& error
                 if (block=="pikmin.type_is") rule.pikminType=value;
                 if (block=="hazard.type_is") rule.hazardType=value;
                 if (block=="hazard.effect_is") rule.hazardEffect=value;
+                if (block=="hazard.property_is") {
+                    rule.hazardPropertyKey=get(condition,"key",std::string());
+                    rule.hazardPropertyValue=value;
+                }
             }
             const auto& action=v["then"];
             const std::string block=get(action,"block",std::string());
@@ -333,6 +339,12 @@ std::vector<ValidationIssue> validateProject(const ModProject& p)
     for (const auto& rule:p.hazardRules) {
         if (!pikminIds.count(rule.pikminType)) issues.push_back({true,"Block rule references an unknown Pikmin type: "+rule.pikminType});
         if (!hazardTypes.count(rule.hazardType)) issues.push_back({true,"Block rule references an unknown hazard type: "+rule.hazardType});
+        if (!rule.hazardPropertyKey.empty()) {
+            bool propertyFound=false;
+            for (const auto& hazard:p.hazards) if (hazard.hazardType==rule.hazardType)
+                for (const auto& property:hazard.properties) if (property.key==rule.hazardPropertyKey) propertyFound=true;
+            if (!propertyFound) issues.push_back({true,"Block rule references an unknown hazard property: "+rule.hazardPropertyKey});
+        }
         if (!std::isfinite(rule.damageMultiplier)||rule.damageMultiplier<0||rule.damageMultiplier>100)
             issues.push_back({true,"Hazard damage multiplier must be between 0 and 100."});
     }
