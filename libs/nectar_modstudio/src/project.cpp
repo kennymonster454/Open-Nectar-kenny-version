@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <set>
 #include <utility>
 
@@ -300,8 +301,19 @@ std::vector<ValidationIssue> validateProject(const ModProject& p)
             if (!validId(prop.key)||!propertyKeys.insert(prop.key).second)
                 issues.push_back({true,"Hazard property keys must be valid and unique: "+h.id});
             if (prop.label.empty()) issues.push_back({true,"Hazard properties need a label: "+prop.key});
-            if (prop.type==PropertyType::Choice&&prop.choices.empty())
-                issues.push_back({true,"Choice properties need at least one option: "+prop.key});
+            if (prop.type==PropertyType::Choice) {
+                if(prop.choices.empty()) issues.push_back({true,"Choice properties need at least one option: "+prop.key});
+                else if(std::find(prop.choices.begin(),prop.choices.end(),prop.value)==prop.choices.end())
+                    issues.push_back({true,"Choice property default must be one of its options: "+prop.key});
+            } else if(prop.type==PropertyType::Toggle) {
+                if(prop.value!="true"&&prop.value!="false")
+                    issues.push_back({true,"Toggle property values must be true or false: "+prop.key});
+            } else if(prop.type==PropertyType::Number) {
+                char* end=nullptr;
+                const float number=std::strtof(prop.value.c_str(),&end);
+                if(end==prop.value.c_str()||!end||*end!='\\0'||!std::isfinite(number))
+                    issues.push_back({true,"Number properties need a valid numeric value: "+prop.key});
+            }
         }
     }
     for (const auto& b:p.bulborbs) {
