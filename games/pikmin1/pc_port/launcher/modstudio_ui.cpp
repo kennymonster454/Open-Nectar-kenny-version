@@ -671,7 +671,7 @@ bool exportPlayableMap(EditorState& s, MapDefinition& map)
         }
     }
     s.exportMessage="Playable map installed in the game's Content list: "+destination.u8string()+
-        ". Custom hazards and custom Bulborb/Pikmin logic are retained in modstudio.json but are not yet executed by the game runtime.";
+        ". Custom Pikmin stats/models, hazard effects and Bulborb stats/attacks run in VS. Custom 3D Bulborb meshes and animation clips are not played in-game yet.";
     return true;
 }
 
