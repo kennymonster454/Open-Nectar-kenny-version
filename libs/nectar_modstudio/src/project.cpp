@@ -311,7 +311,7 @@ std::vector<ValidationIssue> validateProject(const ModProject& p)
             } else if(prop.type==PropertyType::Number) {
                 char* end=nullptr;
                 const float number=std::strtof(prop.value.c_str(),&end);
-                if(end==prop.value.c_str()||!end||*end!='\\0'||!std::isfinite(number))
+                if(end==prop.value.c_str()||!end||*end!='\0'||!std::isfinite(number))
                     issues.push_back({true,"Number properties need a valid numeric value: "+prop.key});
             }
         }
