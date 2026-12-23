@@ -1296,15 +1296,19 @@ struct Hub {
         dl->PopClipRect();
     }
 
-    void drawTabs(float y, float width)
+    void drawTabs(float y, float width, bool installerOnly)
     {
-        const char* labels[] = { "Games", "Settings", "Move Install", "Mod Studio" };
+        const char* fullLabels[] = { "Games", "Settings", "Move Install", "Mod Studio" };
+        const char* androidLabels[] = { "Games", "Mod Studio" };
+        const int count = installerOnly ? 2 : 4;
         const float tabW = buttons::buttonWidth(role::kTab), tabH = 42.0f, gap = 10.0f;
-        const float total = 4.0f * tabW + 3.0f * gap;
+        const float total = float(count) * tabW + float(count - 1) * gap;
         float x = (width - total) * 0.5f;
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0; i < count; ++i) {
+            const char* label = installerOnly ? androidLabels[i] : fullLabels[i];
+            const Tab target = installerOnly ? (i == 0 ? Tab::Games : Tab::ModStudio) : Tab(i);
             ImGui::SetCursorScreenPos(ImVec2(x, y));
-            if (glassButton(labels[i], role::kTab, tabH, int(tab) == i)) tab = Tab(i);
+            if (glassButton(label, role::kTab, tabH, tab == target)) tab = target;
             x += tabW + gap;
         }
     }
@@ -3375,9 +3379,10 @@ struct Hub {
         const float tabsY = logoAt.y + logoH + 10.0f;
         float contentTop = tabsY;
         if (state.installerOnly) {
-            tab = Tab::Games;
+            drawTabs(tabsY, size.x, true);
+            contentTop += kTabsH;
         } else {
-            drawTabs(tabsY, size.x);
+            drawTabs(tabsY, size.x, false);
             contentTop += kTabsH;
         }
 
