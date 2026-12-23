@@ -144,6 +144,7 @@ void drawProject(EditorState& s)
 void drawPikmin(EditorState& s)
 {
     section("CUSTOM PIKMIN");
+    ImGui::TextWrapped("The game currently has three Pikmin slots. Assign one custom type to each Red, Yellow or Blue slot; its health, attack and speed are applied in VS maps that contain this Mod Studio project.");
     if (actionButton("+ Create Pikmin", true)) {
         PikminDefinition p;
         p.id = makeId("pikmin", s.project.pikmin.size());
