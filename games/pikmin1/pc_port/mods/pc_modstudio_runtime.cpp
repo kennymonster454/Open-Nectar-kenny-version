@@ -111,6 +111,7 @@ void pc_modstudio_runtime_tick_teki(BTeki* teki)
     }
     const float dt=std::max(0.0f,gsys->getFrameTime());
     for(float& timer:state.attackTimers) timer+=dt;
+    teki->mTargetVelocity.scale(std::max(0.1f,definition->speed));
 
     struct NearbyPiki { Piki* piki; float distanceSquared; bool touching; };
     std::vector<NearbyPiki> targets;
