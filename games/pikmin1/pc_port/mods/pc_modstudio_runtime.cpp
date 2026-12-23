@@ -44,12 +44,28 @@ const nectar::modstudio::HazardDefinition* findHazard(
     return nullptr;
 }
 
-std::string customPikminType(const nectar::modstudio::ModProject& project,int color)
+const nectar::modstudio::PikminDefinition* findPikmin(
+    const nectar::modstudio::ModProject& project,int color)
 {
     const std::string base=baseColorName(color);
-    for(const auto& pikmin:project.pikmin) if(pikmin.baseColor==base) return pikmin.id;
-    return base;
+    for(const auto& pikmin:project.pikmin) if(pikmin.baseColor==base) return &pikmin;
+    return nullptr;
 }
+}
+
+const nectar::modstudio::PikminDefinition* pc_modstudio_pikmin_definition(const Piki* piki)
+{
+    if(!piki) return nullptr;
+    const auto* project=pc_vs_modstudio_project();
+    return project?findPikmin(*project,piki->mColor):nullptr;
+}
+
+void pc_modstudio_apply_pikmin_stats(Piki* piki)
+{
+    const auto* definition=pc_modstudio_pikmin_definition(piki);
+    if(!definition) return;
+    piki->mMaxHealth=float(definition->health);
+    piki->mHealth=piki->mMaxHealth;
 }
 
 void pc_modstudio_runtime_tick(Piki* piki)
@@ -71,7 +87,8 @@ void pc_modstudio_runtime_tick(Piki* piki)
     const auto* hazard=findHazard(*project,*map,x,y);
     if(!hazard) {sContacts.erase(piki);return;}
 
-    const std::string pikminType=customPikminType(*project,piki->mColor);
+    const auto* pikminDefinition=findPikmin(*project,piki->mColor);
+    const std::string pikminType=pikminDefinition?pikminDefinition->id:baseColorName(piki->mColor);
     float multiplier=nectar::modstudio::hazardDamageMultiplier(
         *project,pikminType,hazard->hazardType,hazard->effect);
     if(multiplier==1.0f) {
