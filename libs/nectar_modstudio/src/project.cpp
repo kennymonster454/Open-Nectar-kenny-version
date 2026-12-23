@@ -125,6 +125,15 @@ Json toJson(const ModProject& p)
         j["bulborbs"].push_back(std::move(v));
     }
 
+    j["maps"] = Json::array();
+    for (const auto& map : p.maps) {
+        Json v = {{"id",map.id},{"name",map.name},{"width",map.width},{"height",map.height},{"tiles",map.tiles}};
+        v["objects"] = Json::array();
+        for (const auto& object : map.objects)
+            v["objects"].push_back({{"id",object.id},{"kind",object.kind},{"assetId",object.assetId},{"x",object.x},{"y",object.y}});
+        j["maps"].push_back(std::move(v));
+    }
+
     j["blocks"] = Json::array();
     for (const auto& r : p.hazardRules) {
         Json conditions = Json::array({
@@ -208,6 +217,19 @@ bool parseProject(const std::string& source, ModProject& out, std::string& error
             }
             out.bulborbs.push_back(std::move(b));
         }
+        if (j.contains("maps") && j["maps"].is_array()) for (const auto& v : j["maps"]) {
+            if (!v.is_object()) continue;
+            MapDefinition map;
+            map.id=get(v,"id",std::string()); map.name=get(v,"name",std::string());
+            map.width=get(v,"width",12); map.height=get(v,"height",8);
+            if (v.contains("tiles") && v["tiles"].is_array()) map.tiles=v["tiles"].get<std::vector<int>>();
+            if (v.contains("objects") && v["objects"].is_array()) for (const auto& x : v["objects"]) {
+                if (!x.is_object()) continue;
+                map.objects.push_back({get(x,"id",std::string()),get(x,"kind",std::string()),
+                    get(x,"assetId",std::string()),get(x,"x",0),get(x,"y",0)});
+            }
+            out.maps.push_back(std::move(map));
+        }
         if (j.contains("blocks") && j["blocks"].is_array()) for (const auto& v : j["blocks"]) {
             if (!v.is_object() || !v.contains("when") || !v["when"].is_array() ||
                 !v.contains("then") || !v["then"].is_object()) continue;
@@ -247,7 +269,7 @@ std::vector<ValidationIssue> validateProject(const ModProject& p)
     if (!validId(p.id)) issues.push_back({true,"Mod ID must use lowercase letters, numbers, '-' or '_'."});
     if (p.name.empty()) issues.push_back({true,"Give the mod a name."});
 
-    std::set<std::string> pikminIds, hazardIds, bulborbIds;
+    std::set<std::string> pikminIds, hazardIds, hazardTypes, bulborbIds, mapIds;
     for (const auto& v:p.pikmin) {
         if (!validId(v.id)||!pikminIds.insert(v.id).second) issues.push_back({true,"Pikmin IDs must be valid and unique: "+v.id});
         if (v.name.empty()||v.health<1||v.attack<0||!std::isfinite(v.speed)||v.speed<=0)
@@ -255,7 +277,7 @@ std::vector<ValidationIssue> validateProject(const ModProject& p)
     }
     for (const auto& h:p.hazards) {
         if (!validId(h.id)||!hazardIds.insert(h.id).second) issues.push_back({true,"Hazard IDs must be valid and unique: "+h.id});
-        if (h.name.empty()) issues.push_back({true,"Hazard needs a display name: "+h.id});
+        if (h.name.empty()) issues.push_back({true,"Hazard needs a display name: "+h.id});\n        if (!h.hazardType.empty()) hazardTypes.insert(h.hazardType);
         if (!std::isfinite(h.durationSeconds)||h.durationSeconds<0||!std::isfinite(h.strength)||h.strength<0)
             issues.push_back({true,"Hazard duration and strength must be non-negative: "+h.id});
         std::set<std::string> propertyKeys;
@@ -290,9 +312,20 @@ std::vector<ValidationIssue> validateProject(const ModProject& p)
             }
         }
     }
+    for (const auto& map:p.maps) {
+        if (!validId(map.id)||!mapIds.insert(map.id).second) issues.push_back({true,"Map IDs must be valid and unique: "+map.id});
+        if (map.name.empty()||map.width<4||map.width>64||map.height<4||map.height>64)
+            issues.push_back({true,"Map needs a name and dimensions between 4 and 64: "+map.id});
+        if (map.tiles.size()!=size_t(std::max(0,map.width)*std::max(0,map.height)))
+            issues.push_back({true,"Map tile count does not match its dimensions: "+map.id});
+        for (const auto& object:map.objects) {
+            if (!validId(object.id)||object.x<0||object.y<0||object.x>=map.width||object.y>=map.height)
+                issues.push_back({true,"Map object has an invalid ID or position: "+object.id});
+        }
+    }
     for (const auto& rule:p.hazardRules) {
         if (!pikminIds.count(rule.pikminType)) issues.push_back({true,"Block rule references an unknown Pikmin type: "+rule.pikminType});
-        if (!hazardIds.count(rule.hazardType)) issues.push_back({true,"Block rule references an unknown hazard: "+rule.hazardType});
+        if (!hazardTypes.count(rule.hazardType)) issues.push_back({true,"Block rule references an unknown hazard type: "+rule.hazardType});
         if (!std::isfinite(rule.damageMultiplier)||rule.damageMultiplier<0||rule.damageMultiplier>100)
             issues.push_back({true,"Hazard damage multiplier must be between 0 and 100."});
     }
