@@ -228,7 +228,7 @@ void drawHazards(EditorState& s)
         if(s.propertyType==int(PropertyType::Toggle)) {
             if(!s.propertyValue[0]) copyText(s.propertyValue,sizeof(s.propertyValue),"false");
             bool enabled=std::strcmp(s.propertyValue,"true")==0;
-            if(ImGui::Checkbox("Default enabled",&enabled)) copyText(s.propertyValue,sizeof(s.propertyValue),enabled?"true":"false");
+            if(ImGui::Checkbox("Default enabled",&enabled)) {copyText(s.propertyValue,sizeof(s.propertyValue),enabled?"true":"false");s.dirty=true;}
         } else {
             if (ImGui::InputText("Property value", s.propertyValue, sizeof(s.propertyValue))) {}
         }
