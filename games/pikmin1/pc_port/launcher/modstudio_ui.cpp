@@ -42,6 +42,7 @@ struct EditorState {
     char propertyKey[64] = "";
     char propertyLabel[96] = "";
     char propertyValue[96] = "";
+    char propertyChoices[192] = "default, alternate";
     int propertyType = int(PropertyType::Text);
     char attackName[96] = "";
     char attackEffect[96] = "";
@@ -213,15 +214,32 @@ void drawHazards(EditorState& s)
         if (ImGui::InputText("Property value", s.propertyValue, sizeof(s.propertyValue))) {}
         const char* propertyTypes[]={"Text","Number","Toggle","Choice"};
         ImGui::Combo("Property type",&s.propertyType,propertyTypes,4);
+        if(s.propertyType==int(PropertyType::Choice))
+            ImGui::InputText("Choice options (comma separated)",s.propertyChoices,sizeof(s.propertyChoices));
         if (actionButton("+ Add property")) {
             HazardProperty p;
             p.key = s.propertyKey[0] ? s.propertyKey : makeId("property", h.properties.size());
             p.label = s.propertyLabel[0] ? s.propertyLabel : p.key;
             p.type = PropertyType(s.propertyType);
             p.value = s.propertyValue;
-            if(p.type==PropertyType::Choice) p.choices={"default","alternate"};
+            if(p.type==PropertyType::Choice) {
+                std::string options=s.propertyChoices;
+                std::size_t begin=0;
+                while(begin<=options.size()) {
+                    const std::size_t end=options.find(',',begin);
+                    std::string choice=options.substr(begin,end==std::string::npos?std::string::npos:end-begin);
+                    const auto first=choice.find_first_not_of(" \t");
+                    const auto last=choice.find_last_not_of(" \t");
+                    if(first!=std::string::npos) p.choices.push_back(choice.substr(first,last-first+1));
+                    if(end==std::string::npos) break;
+                    begin=end+1;
+                }
+                if(p.choices.empty()) p.choices={"default","alternate"};
+                p.value=p.choices.front();
+            }
             h.properties.push_back(p);
             s.propertyKey[0]=s.propertyLabel[0]=s.propertyValue[0]='\0';
+            s.propertyChoices[0]='\0';
             s.dirty=true;
         }
         for (std::size_t i=0;i<h.properties.size();++i) {
@@ -555,7 +573,8 @@ bool exportPlayableMap(EditorState& s, const MapDefinition& map)
             s.exportMessage="Map exported, but modstudio.json could not be written.";return false;
         }
     }
-    s.exportMessage="Playable map installed in the game's Content list: "+destination.u8string();
+    s.exportMessage="Playable map installed in the game's Content list: "+destination.u8string()+
+        ". Custom hazards and custom Bulborb/Pikmin logic are retained in modstudio.json but are not yet executed by the game runtime.";
     return true;
 }
 
