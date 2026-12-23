@@ -15,6 +15,7 @@
 //    botones de cristal) se lee de los datos que el usuario extrajo de su
 //    propio disco. Sin instalación se dibuja una pradera con flores.
 #include "launcher_gui.h"
+#include "modstudio_ui.h"
 #include "../pc_mac_keys.h"
 
 #include "bti_decode.h"
@@ -681,7 +682,7 @@ struct Fonts {
     ImFont* caption = nullptr;
 };
 
-enum class Tab { Games, Settings, Install };
+enum class Tab { Games, Settings, Install, ModStudio };
 
 // The joystick subsystem is up, so ImGui may open a controller. Mouse and
 // keyboard navigation stay as they were: only the gamepad flag is set.
@@ -1297,11 +1298,11 @@ struct Hub {
 
     void drawTabs(float y, float width)
     {
-        const char* labels[] = { "Games", "Settings", "Move Install" };
-        const float tabW = buttons::buttonWidth(role::kTab), tabH = 42.0f, gap = 14.0f;
-        const float total = 3.0f * tabW + 2.0f * gap;
+        const char* labels[] = { "Games", "Settings", "Move Install", "Mod Studio" };
+        const float tabW = buttons::buttonWidth(role::kTab), tabH = 42.0f, gap = 10.0f;
+        const float total = 4.0f * tabW + 3.0f * gap;
         float x = (width - total) * 0.5f;
-        for (int i = 0; i < 3; ++i) {
+        for (int i = 0; i < 4; ++i) {
             ImGui::SetCursorScreenPos(ImVec2(x, y));
             if (glassButton(labels[i], role::kTab, tabH, int(tab) == i)) tab = Tab(i);
             x += tabW + gap;
@@ -3387,6 +3388,9 @@ struct Hub {
             break;
         case Tab::Install:
             drawMove(contentTop, size);
+            break;
+        case Tab::ModStudio:
+            drawModStudioPage(state.dataFolder);
             break;
         }
 
