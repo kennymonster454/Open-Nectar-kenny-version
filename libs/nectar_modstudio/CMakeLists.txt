@@ -1,3 +1,4 @@
+# Android CI trigger: keep this library in the native APK build.
 cmake_minimum_required(VERSION 3.16)
 project(nectar_modstudio CXX)
 
