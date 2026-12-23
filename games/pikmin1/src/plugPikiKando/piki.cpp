@@ -27,6 +27,9 @@
 #include "settings/pc_settings.h"
 #include "timing/pc_anim_timing.h"
 #include "pc_coop.h"
+#if defined(PIKI_PC_PORT)
+#include "mods/pc_modstudio_runtime.h"
+#endif
 #include "bugprint.h"
 #include "gameflow.h"
 #include "teki.h"
@@ -2933,6 +2936,10 @@ immut char* Piki::getCurrentMotionName()
  */
 void Piki::doAI()
 {
+#if defined(PIKI_PC_PORT)
+	pc_modstudio_runtime_tick(this);
+	if (!isAlive()) return;
+#endif
 	int state = getState();
 	if (state == PIKISTATE_Unk34) {
 		mFaceDirection += 1.2f * (HALF_PI * gsys->getFrameTime());
