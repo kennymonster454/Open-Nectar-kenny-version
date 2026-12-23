@@ -133,7 +133,25 @@ bool parseProject(const std::string& json, ModProject& out, std::string& error);
 std::string writeProject(const ModProject& project, std::string& error);
 std::vector<ValidationIssue> validateProject(const ModProject& project);
 
+struct AttackContext {
+    bool targetVisible = false;
+    bool targetTouching = false;
+    float ownerHealthFraction = 1.0f;
+    float elapsedSeconds = 0.0f;
+    bool customTrigger = false;
+};
+
+// Evaluates the visual block rule and the attack trigger without executing
+// native code. The game runtime can consume these results safely.
 float hazardDamageMultiplier(const ModProject& project, const std::string& pikminType,
-                             const std::string& hazardType, const std::string& hazardEffect = {});
+                             const std::string& hazardType, const std::string& hazardEffect = {},
+                             const std::string& hazardPropertyKey = {},
+                             const std::string& hazardPropertyValue = {});
+bool shouldTriggerAttack(const AttackDefinition& attack, const AttackContext& context);
+struct AnimationSample {
+    std::string pose;
+    float moveX = 0.0f, moveY = 0.0f, moveZ = 0.0f;
+};
+AnimationSample sampleAnimation(const AnimationClip& clip, float timeSeconds);
 
 } // namespace nectar::modstudio
