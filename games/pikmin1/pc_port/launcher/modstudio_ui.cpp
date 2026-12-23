@@ -279,8 +279,15 @@ void drawBlocks(EditorState& s)
                     s.dirty=true;
                 }
                 int propertyIndex=0;
-                for(int i=0;i<int(selectedHazard.properties.size());++i)
-                    if(selectedHazard.properties[size_t(i)].key==r.hazardPropertyKey) propertyIndex=i;
+                bool propertyMatched=false;
+                for(int i=0;i<int(selectedHazard.properties.size());++i) {
+                    if(selectedHazard.properties[size_t(i)].key==r.hazardPropertyKey) {propertyIndex=i;propertyMatched=true;}
+                }
+                if(!propertyMatched) {
+                    r.hazardPropertyKey=selectedHazard.properties.front().key;
+                    r.hazardPropertyValue=selectedHazard.properties.front().value;
+                    s.dirty=true;
+                }
                 if(ImGui::Combo("Hazard property block",&propertyIndex,propertyLabels.data(),int(propertyLabels.size()))) {
                     r.hazardPropertyKey=selectedHazard.properties[size_t(propertyIndex)].key;
                     r.hazardPropertyValue=selectedHazard.properties[size_t(propertyIndex)].value;
