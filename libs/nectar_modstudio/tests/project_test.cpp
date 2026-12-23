@@ -44,6 +44,7 @@ int main()
     ModProject loaded;
     if(!parseProject(json,loaded,error)) { std::fprintf(stderr,"parse failed: %s\n",error.c_str()); return 3; }
     if(loaded.hazards.size()!=1||loaded.maps.size()!=1||loaded.bulborbs.size()!=1||loaded.hazardRules.size()!=1) return 4;
+    if(loaded.pikmin[0].baseColor!="red") return 10;
     if(hazardDamageMultiplier(loaded,"red","FUNGI","POISON","spore_level","high")!=0.0f) return 5;
     if(hazardDamageMultiplier(loaded,"red","FUNGI","POISON","spore_level","low")!=1.0f) return 6;
     AttackContext context; context.targetTouching=true;
