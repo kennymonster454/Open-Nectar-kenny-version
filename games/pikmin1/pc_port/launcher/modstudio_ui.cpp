@@ -9,7 +9,6 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
-#include <filesystem>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -53,6 +52,7 @@ struct EditorState {
     int mapTile = int(MapTile::Floor);
     int selectedMap = -1;
     bool previewPlaying = false;
+    float previewTime = 0.0f;
     std::string dataDirectory;
     std::string exportMessage;
 };
