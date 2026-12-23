@@ -1104,6 +1104,7 @@ if(ANDROID AND NOT TARGET nectar_launcher)
         ${NECTAR_LIBS_DIR}/nectar_mapcore/src/i18n.cpp
         ${NECTAR_LIBS_DIR}/nectar_mapcore/src/campaign.cpp
         ${NECTAR_LIBS_DIR}/nectar_mapcore/src/pack.cpp
+        ${NECTAR_LIBS_DIR}/nectar_modstudio/src/project.cpp
         ${NECTAR_LIBS_DIR}/nectar_assets/src/charpack.cpp
         ${NECTAR_LIBS_DIR}/nectar_assets/src/mod.cpp
         ${NECTAR_LIBS_DIR}/nectar_assets/src/gen.cpp
@@ -1135,7 +1136,7 @@ if(ANDROID AND NOT TARGET nectar_launcher)
         ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb
         ${SDL2_INCLUDE_DIRS}
         ${NECTAR_LIBS_DIR}/nectar_assets/include ${NECTAR_LIBS_DIR}/nectar_assets/src
-        ${NECTAR_LIBS_DIR}/nectar_mapcore/include ${CMAKE_CURRENT_SOURCE_DIR}/third_party/nlohmann/include)
+        ${NECTAR_LIBS_DIR}/nectar_mapcore/include ${NECTAR_LIBS_DIR}/nectar_modstudio/include ${CMAKE_CURRENT_SOURCE_DIR}/third_party/nlohmann/include)
     set(OPEN_NECTAR_VERSION "1.3" CACHE STRING "Open Nectar version of this build (GitHub release tag)")
     target_compile_definitions(nectar_launcher PRIVATE OPEN_NECTAR_VERSION="${OPEN_NECTAR_VERSION}")
     target_compile_options(nectar_launcher PRIVATE ${NATIVE_COMPILE_OPTIONS})
@@ -1198,6 +1199,7 @@ if(PIKMIN_BUILD_LAUNCHER)
         ${NECTAR_LIBS_DIR}/nectar_mapcore/src/i18n.cpp
         ${NECTAR_LIBS_DIR}/nectar_mapcore/src/campaign.cpp
         ${NECTAR_LIBS_DIR}/nectar_mapcore/src/pack.cpp
+        ${NECTAR_LIBS_DIR}/nectar_modstudio/src/project.cpp
         ${NECTAR_LIBS_DIR}/nectar_assets/src/mod.cpp
         ${NECTAR_LIBS_DIR}/nectar_assets/src/gen.cpp
         ${NECTAR_LIBS_DIR}/nectar_assets/src/image.cpp
@@ -1232,7 +1234,7 @@ if(PIKMIN_BUILD_LAUNCHER)
     target_link_libraries(pikmin_launcher PRIVATE launcher_imgui)
     # Instalar personajes (.nectarchar) con charpack, como el juego y el creador.
     target_include_directories(pikmin_launcher PRIVATE ${NECTAR_LIBS_DIR}/nectar_assets/include ${NECTAR_LIBS_DIR}/nectar_assets/src
-        ${NECTAR_LIBS_DIR}/nectar_mapcore/include ${CMAKE_CURRENT_SOURCE_DIR}/third_party/nlohmann/include)
+        ${NECTAR_LIBS_DIR}/nectar_mapcore/include ${NECTAR_LIBS_DIR}/nectar_modstudio/include ${CMAKE_CURRENT_SOURCE_DIR}/third_party/nlohmann/include)
     set_source_files_properties(${NECTAR_LIBS_DIR}/nectar_assets/src/charpack.cpp PROPERTIES
         INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/nlohmann/include;${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb")
     # Versión que el launcher compara con el último release de GitHub para
