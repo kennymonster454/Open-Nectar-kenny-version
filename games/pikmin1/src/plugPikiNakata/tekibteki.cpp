@@ -284,6 +284,9 @@ BTeki::BTeki()
  */
 void BTeki::init(int tekiType)
 {
+#if defined(PIKI_PC_PORT)
+	pc_modstudio_runtime_forget_teki(this);
+#endif
 	PRINT_NAKATA("Teki::init:%08x:%d\n", this, tekiType);
 	mTekiType   = (TekiTypes)tekiType;
 	mTekiParams = tekiMgr->getTekiParameters(mTekiType);
