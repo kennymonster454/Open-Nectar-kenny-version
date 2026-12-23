@@ -383,6 +383,7 @@ set(PC_PORT_SOURCES
     pc_port/mods/texture_pack_catalog_win32.cpp
     pc_port/mods/pc_vs_arena.cpp
     pc_port/mods/pc_vs_map.cpp
+    pc_port/mods/pc_modstudio_runtime.cpp
     pc_port/mods/pc_map_catalog.cpp
     pc_port/mods/pc_mission.cpp
     pc_port/mods/pc_campaign.cpp
@@ -394,6 +395,7 @@ set(PC_PORT_SOURCES
     ${NECTAR_LIBS_DIR}/nectar_mapcore/src/compile.cpp
     ${NECTAR_LIBS_DIR}/nectar_mapcore/src/campaign.cpp
     ${NECTAR_LIBS_DIR}/nectar_mapcore/src/pack.cpp
+    ${NECTAR_LIBS_DIR}/nectar_modstudio/src/project.cpp
     ${NECTAR_LIBS_DIR}/nectar_assets/src/mod.cpp
     ${NECTAR_LIBS_DIR}/nectar_assets/src/gen.cpp
     ${NECTAR_LIBS_DIR}/nectar_assets/src/image.cpp
@@ -481,6 +483,7 @@ include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/nlohmann/include
     ${CMAKE_CURRENT_BINARY_DIR}/generated
     ${NECTAR_LIBS_DIR}/nectar_mapcore/include
+    ${NECTAR_LIBS_DIR}/nectar_modstudio/include
     ${NECTAR_LIBS_DIR}/nectar_assets/include
 )
 # Cabeceras internas de nectar_assets solo para sus fuentes.
