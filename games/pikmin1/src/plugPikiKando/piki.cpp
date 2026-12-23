@@ -1328,9 +1328,6 @@ void Piki::initColor(int color)
 	mDefaultColour    = mCurrentColour;
 	mStartBlendColour = mTargetBlendColour = mCurrentColour;
 	mColourBlendRatio                      = 1.0f;
-#if defined(PIKI_PC_PORT)
-	pc_modstudio_apply_pikmin_stats(this);
-#endif
 }
 
 /**
@@ -2580,6 +2577,9 @@ void Piki::init(Navi* navi)
 	_500.clear();
 	mMode   = PikiMode::FormationMode;
 	mHealth = pikiMgr->mPikiParms->mPikiParms.mPikiMaxHealth();
+#if defined(PIKI_PC_PORT)
+	pc_modstudio_apply_pikmin_stats(this);
+#endif
 	mFSM->transit(this, PIKISTATE_Normal);
 	mFloweringTimer = 0;
 	mFSM->transit(this, PIKISTATE_Normal);
