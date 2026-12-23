@@ -486,9 +486,16 @@ bool exportPlayableMap(EditorState& s, const MapDefinition& map)
         s.exportMessage = "The game data folder is not available. Choose the Android data folder first.";
         return false;
     }
+    s.project.id=s.projectId;
+    s.project.name=s.projectName;
+    s.project.author=s.author;
     const auto issues = validateProject(s.project);
     for (const auto& issue : issues) if (issue.error) {
         s.exportMessage = "Fix project validation errors before exporting: " + issue.message;
+        return false;
+    }
+    if(!saveProject(s)) {
+        s.exportMessage="The project could not be saved. Fix its validation errors before exporting.";
         return false;
     }
 
