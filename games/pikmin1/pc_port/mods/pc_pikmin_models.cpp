@@ -92,6 +92,7 @@ const Pack* chosen(int color)
 			for(int i:packsFor(color))
 				if(sPacks[std::size_t(i)].info.id==c.id) c.pack=i;
 		}
+	}
 	return c.pack >= 0 ? &sPacks[std::size_t(c.pack)] : nullptr;
 }
 
