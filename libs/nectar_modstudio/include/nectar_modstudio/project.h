@@ -16,6 +16,7 @@ struct PikminDefinition {
     int attack = 10;
     float speed = 1.0f;
     std::string model;
+    std::string baseColor = "red"; // which built-in slot this custom type replaces
 };
 
 enum class PropertyType { Text, Number, Toggle, Choice };
