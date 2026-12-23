@@ -2517,6 +2517,9 @@ void Piki::resetPosition(immut Vector3f& pos)
  */
 void Piki::init(Navi* navi)
 {
+#if defined(PIKI_PC_PORT)
+	pc_modstudio_runtime_forget_piki(this);
+#endif
 	mHorizontalRotation = 0.0f;
 	mVerticalRotation   = 0.0f;
 	mSRT.s.set(1.0f, 1.0f, 1.0f);
