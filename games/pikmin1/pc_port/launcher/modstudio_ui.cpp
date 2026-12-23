@@ -40,6 +40,7 @@ struct EditorState {
     char propertyKey[64] = "";
     char propertyLabel[96] = "";
     char propertyValue[96] = "";
+    int propertyType = int(PropertyType::Text);
     char attackName[96] = "";
     char attackEffect[96] = "";
     char attackProjectile[96] = "";
@@ -204,11 +205,15 @@ void drawHazards(EditorState& s)
         if (ImGui::InputText("Property key", s.propertyKey, sizeof(s.propertyKey))) {}
         if (ImGui::InputText("Property label", s.propertyLabel, sizeof(s.propertyLabel))) {}
         if (ImGui::InputText("Property value", s.propertyValue, sizeof(s.propertyValue))) {}
+        const char* propertyTypes[]={"Text","Number","Toggle","Choice"};
+        ImGui::Combo("Property type",&s.propertyType,propertyTypes,4);
         if (actionButton("+ Add property")) {
             HazardProperty p;
             p.key = s.propertyKey[0] ? s.propertyKey : makeId("property", h.properties.size());
             p.label = s.propertyLabel[0] ? s.propertyLabel : p.key;
+            p.type = PropertyType(s.propertyType);
             p.value = s.propertyValue;
+            if(p.type==PropertyType::Choice) p.choices={"default","alternate"};
             h.properties.push_back(p);
             s.propertyKey[0]=s.propertyLabel[0]=s.propertyValue[0]='\0';
             s.dirty=true;
@@ -262,6 +267,33 @@ void drawBlocks(EditorState& s)
             if (ImGui::Combo("Pikmin type", &pi, pikminNames.data(), int(pikminNames.size()))) { r.pikminType=pikminNames[size_t(pi)]; s.dirty=true; }
             if (ImGui::Combo("Hazard type", &hi, hazardNames.data(), int(hazardNames.size()))) { r.hazardType=hazardNames[size_t(hi)]; s.dirty=true; }
             if (ImGui::Combo("Effect", &ei, effectNames.data(), int(effectNames.size()))) { r.hazardEffect=effectNames[size_t(ei)]; s.dirty=true; }
+            const auto& selectedHazard=s.project.hazards[size_t(hi)];
+            if(!selectedHazard.properties.empty()) {
+                std::vector<const char*> propertyLabels;
+                for(const auto& property:selectedHazard.properties) propertyLabels.push_back(property.label.c_str());
+                int propertyIndex=0;
+                for(int i=0;i<int(selectedHazard.properties.size());++i)
+                    if(selectedHazard.properties[size_t(i)].key==r.hazardPropertyKey) propertyIndex=i;
+                if(ImGui::Combo("Hazard property block",&propertyIndex,propertyLabels.data(),int(propertyLabels.size()))) {
+                    r.hazardPropertyKey=selectedHazard.properties[size_t(propertyIndex)].key;
+                    r.hazardPropertyValue=selectedHazard.properties[size_t(propertyIndex)].value;
+                    s.dirty=true;
+                }
+                const auto& property=selectedHazard.properties[size_t(propertyIndex)];
+                if(property.type==PropertyType::Choice&&!property.choices.empty()) {
+                    std::vector<const char*> choices;
+                    for(const auto& choice:property.choices) choices.push_back(choice.c_str());
+                    int valueIndex=0;
+                    for(int i=0;i<int(property.choices.size());++i) if(property.choices[size_t(i)]==r.hazardPropertyValue) valueIndex=i;
+                    if(ImGui::Combo("Property value",&valueIndex,choices.data(),int(choices.size()))) {r.hazardPropertyValue=property.choices[size_t(valueIndex)];s.dirty=true;}
+                } else {
+                    copyText(s.propertyValue,sizeof(s.propertyValue),r.hazardPropertyValue);
+                    if(ImGui::InputText("Property value",s.propertyValue,sizeof(s.propertyValue))) {r.hazardPropertyValue=s.propertyValue;s.dirty=true;}
+                }
+            } else {
+                r.hazardPropertyKey.clear();
+                r.hazardPropertyValue.clear();
+            }
             const char* actions[]={"Ignore damage","Damage multiplier"};
             int action=r.ignoreDamage?0:1;
             if (ImGui::Combo("THEN action",&action,actions,2)) { r.ignoreDamage=action==0; s.dirty=true; }
@@ -273,6 +305,7 @@ void drawBlocks(EditorState& s)
     ImGui::BulletText("IF Pikmin Type is [your Pikmin]");
     ImGui::BulletText("AND Hazard Type is [your hazard]");
     ImGui::BulletText("AND Hazard Effect is [your effect]");
+    ImGui::BulletText("AND Hazard Property is [value you defined]");
     ImGui::BulletText("THEN Ignore Damage / Apply Damage Multiplier");
 }
 
