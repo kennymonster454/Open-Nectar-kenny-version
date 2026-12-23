@@ -6,6 +6,7 @@
 #include "Interactions.h"
 #include "teki.h"
 #include "mods/pc_vs_map.h"
+#include "pc_coop.h"
 #include "nectar_modstudio/project.h"
 #include "system.h"
 
@@ -83,7 +84,7 @@ const nectar::modstudio::PikminDefinition* findPikmin(
 
 const nectar::modstudio::PikminDefinition* pc_modstudio_pikmin_definition(const Piki* piki)
 {
-    if(!piki) return nullptr;
+    if(!piki||!pc_vs_active()) return nullptr;
     const auto* project=pc_vs_modstudio_project();
     return project?findPikmin(*project,piki->mColor):nullptr;
 }
@@ -99,7 +100,7 @@ void pc_modstudio_apply_pikmin_stats(Piki* piki)
 
 void pc_modstudio_runtime_tick_teki(BTeki* teki)
 {
-    if(!teki||!teki->isAlive()) {if(teki)sTekiStates.erase(teki);return;}
+    if(!teki||!teki->isAlive()||!pc_vs_active()) {if(teki)sTekiStates.erase(teki);return;}
     const auto* world=pc_vs_map();
     const auto* project=pc_vs_modstudio_project();
     const auto* map=pc_vs_modstudio_map();
@@ -222,7 +223,7 @@ void pc_modstudio_runtime_forget_teki(BTeki* teki) { if(teki) sTekiStates.erase(
 
 void pc_modstudio_runtime_tick(Piki* piki)
 {
-    if(!piki||!piki->isAlive()) {if(piki)sContacts.erase(piki);return;}
+    if(!piki||!piki->isAlive()||!pc_vs_active()) {if(piki)sContacts.erase(piki);return;}
     const auto* world=pc_vs_map();
     const auto* project=pc_vs_modstudio_project();
     const auto* map=pc_vs_modstudio_map();
