@@ -376,6 +376,20 @@ void drawBulborbs(EditorState& s)
         if(ImGui::InputText("Effect / status ID",s.attackEffect,sizeof(s.attackEffect))) {a.effect=s.attackEffect;s.dirty=true;}
         if(ImGui::InputText("Projectile ID",s.attackProjectile,sizeof(s.attackProjectile))) {a.projectile=s.attackProjectile;s.dirty=true;}
         if(ImGui::InputText("Animation clip ID",s.attackAnimation,sizeof(s.attackAnimation))) {a.animation=s.attackAnimation;s.dirty=true;}
+        section("TEST ATTACK TRIGGER");
+        static bool testVisible=false,testTouching=false,testCustom=false;
+        static float testHealth=1.0f,testElapsed=0.0f;
+        ImGui::Checkbox("Target visible",&testVisible);
+        ImGui::Checkbox("Target touching",&testTouching);
+        ImGui::Checkbox("Custom trigger signal",&testCustom);
+        ImGui::SliderFloat("Owner health fraction",&testHealth,0.0f,1.0f);
+        ImGui::SliderFloat("Elapsed seconds",&testElapsed,0.0f,60.0f);
+        AttackContext context;
+        context.targetVisible=testVisible;context.targetTouching=testTouching;
+        context.ownerHealthFraction=testHealth;context.elapsedSeconds=testElapsed;
+        context.customTrigger=testCustom;
+        const bool triggered=shouldTriggerAttack(a,context);
+        ImGui::TextWrapped("Trigger test: %s",triggered?"READY TO FIRE":"Waiting for trigger");
         if(actionButton("Delete selected attack")) {b.attacks.erase(b.attacks.begin()+s.selectedAttack);s.selectedAttack=-1;s.dirty=true;}
     }
     section("ANIMATION TIMELINE");
@@ -427,20 +441,8 @@ void drawBulborbs(EditorState& s)
                 }
             }
             ImGui::SliderFloat("Preview time",&s.previewTime,0.0f,c.durationSeconds,"%.2f s");
-            float px=0.0f,py=0.0f;
-            if(!c.keyframes.empty()) {
-                const AnimationKeyframe* before=&c.keyframes.front();
-                const AnimationKeyframe* after=before;
-                for(const auto& frame:c.keyframes) {
-                    if(frame.timeSeconds<=s.previewTime) before=&frame;
-                    if(frame.timeSeconds>=s.previewTime) {after=&frame;break;}
-                    after=&frame;
-                }
-                const float span=after->timeSeconds-before->timeSeconds;
-                const float t=span>0.0001f?std::clamp((s.previewTime-before->timeSeconds)/span,0.0f,1.0f):0.0f;
-                px=before->moveX+(after->moveX-before->moveX)*t;
-                py=before->moveY+(after->moveY-before->moveY)*t;
-            }
+            const AnimationSample pose=sampleAnimation(c,s.previewTime);
+            const float px=pose.moveX,py=pose.moveY;
             ImGui::BeginChild("##motion-preview",ImVec2(0,132),true);
             ImDrawList* preview=ImGui::GetWindowDrawList();
             const ImVec2 origin=ImGui::GetCursorScreenPos();
@@ -452,7 +454,9 @@ void drawBulborbs(EditorState& s)
             preview->AddCircle(actor,14.0f,IM_COL32(255,235,190,255),24,2.0f);
             ImGui::Dummy(ImVec2(area.x,108));
             ImGui::EndChild();
-            ImGui::TextWrapped("This preview shows keyframed movement. Model-mesh rendering and in-game animation playback still require runtime integration.");
+            ImGui::Text("Pose asset: %s",pose.pose.empty()?"(none)":pose.pose.c_str());
+            ImGui::Text("Position: X %.2f  Y %.2f  Z %.2f",pose.moveX,pose.moveY,pose.moveZ);
+            ImGui::TextWrapped("This is a movement/pose timeline preview. A loaded custom 3D mesh and in-game animation playback still need the game animation runtime hookup.");
         }
     }
 }
