@@ -128,7 +128,7 @@ const nectar::modstudio::ModProject* pc_vs_modstudio_project()
             for(const auto& issue:nectar::modstudio::validateProject(sModStudioProject))
                 if(issue.error) {valid=false;break;}
             sModStudioValid=valid;
-            if(!valid) fprintf(stderr,"[Mod Studio] invalid sidecar: %s\\n",path.c_str());
+            if(!valid) fprintf(stderr,"[Mod Studio] invalid sidecar: %s\n",path.c_str());
         }
     }
     return sModStudioValid?&sModStudioProject:nullptr;
