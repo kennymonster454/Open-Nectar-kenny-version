@@ -106,6 +106,8 @@ struct HazardRule {
     std::string pikminType;
     std::string hazardType;
     std::string hazardEffect; // optional condition, e.g. FUNGI's POISON effect
+    std::string hazardPropertyKey;
+    std::string hazardPropertyValue;
     bool ignoreDamage = true;
     float damageMultiplier = 1.0f;
 };
