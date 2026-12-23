@@ -20,7 +20,13 @@ struct ContactState {
     float elapsed = 0.0f;
 };
 std::unordered_map<Piki*,ContactState> sContacts;
-struct TekiState { std::string id; std::vector<float> attackTimers; int mapSerial = -1; };
+struct TekiState {
+    std::string id;
+    std::vector<float> attackTimers;
+    int mapSerial = -1;
+    bool hasTargetVelocity = false;
+    float targetX = 0.0f, targetY = 0.0f, targetZ = 0.0f;
+};
 std::unordered_map<BTeki*,TekiState> sTekiStates;
 
 const char* baseColorName(int color)
@@ -118,7 +124,15 @@ void pc_modstudio_runtime_tick_teki(BTeki* teki)
     }
     const float dt=std::max(0.0f,gsys->getFrameTime());
     for(float& timer:state.attackTimers) timer+=dt;
-    teki->mTargetVelocity.scale(std::max(0.1f,definition->speed));
+    const auto& velocity=teki->mTargetVelocity;
+    if(!state.hasTargetVelocity||std::fabs(velocity.x-state.targetX)>0.001f||
+       std::fabs(velocity.y-state.targetY)>0.001f||std::fabs(velocity.z-state.targetZ)>0.001f) {
+        teki->mTargetVelocity.scale(std::max(0.1f,definition->speed));
+        state.targetX=teki->mTargetVelocity.x;
+        state.targetY=teki->mTargetVelocity.y;
+        state.targetZ=teki->mTargetVelocity.z;
+        state.hasTargetVelocity=true;
+    }
 
     struct NearbyPiki { Piki* piki; float distanceSquared; bool touching; };
     std::vector<NearbyPiki> targets;
