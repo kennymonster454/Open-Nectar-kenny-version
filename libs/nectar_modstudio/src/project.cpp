@@ -277,7 +277,8 @@ std::vector<ValidationIssue> validateProject(const ModProject& p)
     }
     for (const auto& h:p.hazards) {
         if (!validId(h.id)||!hazardIds.insert(h.id).second) issues.push_back({true,"Hazard IDs must be valid and unique: "+h.id});
-        if (h.name.empty()) issues.push_back({true,"Hazard needs a display name: "+h.id});\n        if (!h.hazardType.empty()) hazardTypes.insert(h.hazardType);
+        if (h.name.empty()) issues.push_back({true,"Hazard needs a display name: "+h.id});
+        if (!h.hazardType.empty()) hazardTypes.insert(h.hazardType);
         if (!std::isfinite(h.durationSeconds)||h.durationSeconds<0||!std::isfinite(h.strength)||h.strength<0)
             issues.push_back({true,"Hazard duration and strength must be non-negative: "+h.id});
         std::set<std::string> propertyKeys;
