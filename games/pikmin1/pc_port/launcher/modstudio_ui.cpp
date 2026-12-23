@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -40,6 +41,9 @@ struct EditorState {
     char propertyValue[96] = "";
     char attackName[96] = "";
     char clipName[96] = "";
+    char model[256] = "";
+    int mapTile = int(MapTile::Floor);
+    int selectedMap = -1;
 };
 
 EditorState& editor() { static EditorState s; return s; }
@@ -152,6 +156,8 @@ void drawPikmin(EditorState& s)
         if (ImGui::SliderInt("Health", &p.health, 1, 1000)) s.dirty = true;
         if (ImGui::SliderInt("Attack", &p.attack, 0, 500)) s.dirty = true;
         if (ImGui::SliderFloat("Speed", &p.speed, 0.1f, 5.0f, "%.1f")) s.dirty = true;
+        copyText(s.model, sizeof(s.model), p.model);
+        if (ImGui::InputText("Model asset ID", s.model, sizeof(s.model))) { p.model=s.model; s.dirty=true; }
         if (actionButton("Delete selected Pikmin")) {
             s.project.pikmin.erase(s.project.pikmin.begin() + s.selectedPikmin);
             s.selectedPikmin = -1; s.dirty = true;
@@ -287,6 +293,8 @@ void drawBulborbs(EditorState& s)
     if(ImGui::SliderInt("Health",&b.health,1,5000)) s.dirty=true;
     if(ImGui::SliderInt("Contact damage",&b.damage,0,1000)) s.dirty=true;
     if(ImGui::SliderFloat("Movement speed",&b.speed,0.1f,5.0f,"%.1f")) s.dirty=true;
+    copyText(s.model,sizeof(s.model),b.model);
+    if(ImGui::InputText("Model asset ID",s.model,sizeof(s.model))) {b.model=s.model;s.dirty=true;}
     section("ATTACK BUILDER");
     if(actionButton("+ Add attack")) { AttackDefinition a; a.id=makeId("attack",b.attacks.size()); a.name="New attack"; b.attacks.push_back(a); s.selectedAttack=int(b.attacks.size())-1;s.dirty=true; }
     for(int i=0;i<int(b.attacks.size());++i) {
@@ -345,16 +353,87 @@ void drawBulborbs(EditorState& s)
                 if(ImGui::SliderFloat("Move X",&f.moveX,-10.0f,10.0f)) s.dirty=true;
                 if(ImGui::SliderFloat("Move Y",&f.moveY,-10.0f,10.0f)) s.dirty=true;
                 if(ImGui::SliderFloat("Move Z",&f.moveZ,-10.0f,10.0f)) s.dirty=true;
+                copyText(s.propertyValue,sizeof(s.propertyValue),f.pose);
+                if(ImGui::InputText("Pose / animation asset",s.propertyValue,sizeof(s.propertyValue))) {f.pose=s.propertyValue;s.dirty=true;}
             }
         }
     }
 }
 
+void resizeMap(MapDefinition& map, int width, int height)
+{
+    std::vector<int> resized(size_t(width * height), int(MapTile::Floor));
+    for (int y=0;y<std::min(height,map.height);++y)
+        for (int x=0;x<std::min(width,map.width);++x)
+            if (size_t(y*map.width+x)<map.tiles.size()) resized[size_t(y*width+x)]=map.tiles[size_t(y*map.width+x)];
+    map.width=width; map.height=height; map.tiles=std::move(resized);
+    for (auto& object:map.objects) { object.x=std::clamp(object.x,0,width-1); object.y=std::clamp(object.y,0,height-1); }
+}
+
 void drawMaps(EditorState& s)
 {
-    section("MAP MAKER");
-    ImGui::TextWrapped("The existing Open Nectar Map Maker is a separate desktop-only program. Its editor UI has not yet been ported to Android, so this page does not pretend map editing is available here.");
-    ImGui::TextWrapped("Map projects are not yet part of this Mod Studio project format. The Android map editor needs a GLES-compatible in-app port before maps can be created here.");
+    section("TOUCH MAP EDITOR");
+    if(actionButton("+ Create map",true)) {
+        MapDefinition map; map.id=makeId("map",s.project.maps.size()); map.name="New map";
+        map.tiles.assign(size_t(map.width*map.height),int(MapTile::Floor));
+        s.project.maps.push_back(map); s.selectedMap=int(s.project.maps.size())-1; s.dirty=true;
+    }
+    for(int i=0;i<int(s.project.maps.size());++i) {
+        ImGui::PushID(8000+i);
+        if(ImGui::Selectable(s.project.maps[size_t(i)].name.c_str(),s.selectedMap==i,0,ImVec2(0,42))) s.selectedMap=i;
+        ImGui::PopID();
+    }
+    if(s.selectedMap<0||s.selectedMap>=int(s.project.maps.size())) {
+        ImGui::TextWrapped("Create a map to start placing floor, walls, water, hazards and spawn tiles.");
+        return;
+    }
+    auto& map=s.project.maps[size_t(s.selectedMap)];
+    copyText(s.name,sizeof(s.name),map.name); copyText(s.id,sizeof(s.id),map.id);
+    if(ImGui::InputText("Map name",s.name,sizeof(s.name))) {map.name=s.name;s.dirty=true;}
+    if(ImGui::InputText("Map ID",s.id,sizeof(s.id))) {map.id=s.id;s.dirty=true;}
+    int width=map.width,height=map.height;
+    if(ImGui::SliderInt("Width",&width,4,32)||ImGui::SliderInt("Height",&height,4,32)) {resizeMap(map,width,height);s.dirty=true;}
+    const char* tiles[]={"Empty","Floor","Wall","Water","Hazard","Spawn"};
+    ImGui::Text("Selected paint tile");
+    ImGui::SetNextItemWidth(-1);
+    ImGui::Combo("Tile type",&s.mapTile,tiles,6);
+    ImGui::TextWrapped("Tap any square to paint it. The grid scrolls vertically on smaller screens.");
+    ImGui::BeginChild("##map-grid",ImVec2(0,260),true,ImGuiWindowFlags_HorizontalScrollbar);
+    const float cell=36.0f;
+    const char* symbols[]={".","F","#","W","H","S"};
+    for(int y=0;y<map.height;++y) {
+        for(int x=0;x<map.width;++x) {
+            if(x) ImGui::SameLine(0,3);
+            const size_t at=size_t(y*map.width+x);
+            const int value=at<map.tiles.size()?map.tiles[at]:int(MapTile::Floor);
+            const char* label=value>=0&&value<6?symbols[value]:"?";
+            ImGui::PushID(y*map.width+x);
+            if(ImGui::Button(label,ImVec2(cell,cell))) {if(at>=map.tiles.size())map.tiles.resize(size_t(map.width*map.height),int(MapTile::Floor));map.tiles[at]=s.mapTile;s.dirty=true;}
+            ImGui::PopID();
+        }
+    }
+    ImGui::EndChild();
+    section("PLACE ENEMIES, OBJECTS AND HAZARDS");
+    static int objectKind=0;
+    const char* kinds[]={"enemy","object","hazard","spawn"};
+    ImGui::Combo("Object type",&objectKind,kinds,4);
+    ImGui::InputText("Asset / hazard ID",s.propertyKey,sizeof(s.propertyKey));
+    static int objectX=0,objectY=0;
+    ImGui::SliderInt("Object X",&objectX,0,std::max(0,map.width-1));
+    ImGui::SliderInt("Object Y",&objectY,0,std::max(0,map.height-1));
+    if(actionButton("+ Place on map")) {
+        MapObjectDefinition object;
+        object.id=makeId("object",map.objects.size()); object.kind=kinds[objectKind];
+        object.assetId=s.propertyKey; object.x=objectX; object.y=objectY;
+        map.objects.push_back(object); s.dirty=true;
+    }
+    for(size_t i=0;i<map.objects.size();++i) {
+        ImGui::PushID(9000+int(i));
+        ImGui::Text("%s: %s (%d, %d)",map.objects[i].kind.c_str(),map.objects[i].assetId.c_str(),map.objects[i].x,map.objects[i].y);
+        ImGui::SameLine();
+        if(ImGui::SmallButton("Remove")) {map.objects.erase(map.objects.begin()+int(i));s.dirty=true;}
+        ImGui::PopID();
+    }
 }
 
 } // namespace
