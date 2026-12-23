@@ -120,7 +120,10 @@ Json toJson(const ModProject& p)
             c["keyframes"] = Json::array();
             for (const auto& frame : clip.keyframes)
                 c["keyframes"].push_back({{"timeSeconds",frame.timeSeconds},{"pose",frame.pose},
-                    {"moveX",frame.moveX},{"moveY",frame.moveY},{"moveZ",frame.moveZ}});
+                    {"moveX",frame.moveX},{"moveY",frame.moveY},{"moveZ",frame.moveZ},
+                    {"bodyAngle",frame.bodyAngle},{"headAngle",frame.headAngle},
+                    {"leftArmAngle",frame.leftArmAngle},{"rightArmAngle",frame.rightArmAngle},
+                    {"leftLegAngle",frame.leftLegAngle},{"rightLegAngle",frame.rightLegAngle}});
             v["animations"].push_back(std::move(c));
         }
         j["bulborbs"].push_back(std::move(v));
