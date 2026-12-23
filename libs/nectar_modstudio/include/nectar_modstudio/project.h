@@ -82,6 +82,26 @@ struct BulborbDefinition {
 };
 
 // Visual block rule: IF Pikmin Type is X AND Hazard Type is Y THEN ...
+enum class MapTile : int { Empty = 0, Floor = 1, Wall = 2, Water = 3, Hazard = 4, Spawn = 5 };
+
+struct MapObjectDefinition {
+    std::string id;
+    std::string kind;    // enemy, object, hazard, or spawn
+    std::string assetId; // referenced mod entity or object identifier
+    int x = 0;
+    int y = 0;
+};
+
+struct MapDefinition {
+    std::string id;
+    std::string name;
+    int width = 12;
+    int height = 8;
+    std::vector<int> tiles; // row-major MapTile values
+    std::vector<MapObjectDefinition> objects;
+};
+
+// Visual block rule: IF Pikmin Type is X AND Hazard Type is Y THEN ...
 struct HazardRule {
     std::string pikminType;
     std::string hazardType;
@@ -98,6 +118,7 @@ struct ModProject {
     std::vector<PikminDefinition> pikmin;
     std::vector<HazardDefinition> hazards;
     std::vector<BulborbDefinition> bulborbs;
+    std::vector<MapDefinition> maps;
     std::vector<HazardRule> hazardRules;
 };
 
