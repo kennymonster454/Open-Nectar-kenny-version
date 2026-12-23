@@ -18,6 +18,13 @@ set(SDL_STATIC OFF CACHE BOOL "" FORCE)
 set(SDL_TEST OFF CACHE BOOL "" FORCE)
 add_subdirectory("${NECTAR_ROOT}/third_party/SDL2-android" SDL2)
 
+# Android baseline tuning: build for the Cortex-A53 class of ARM64 cores.
+# This is deliberately NOT -march=native: the APK must remain portable across
+# arm64 devices, while avoiding generic AArch64 codegen on low-power tablets.
+if(ANDROID AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    add_compile_options(-mcpu=cortex-a53)
+endif()
+
 set(PIKMIN_GLES ON CACHE BOOL "" FORCE)
 
 # La caché es una para todos los árboles: lo que difiere entre Pikmin 1 y
