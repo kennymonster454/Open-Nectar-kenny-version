@@ -584,6 +584,11 @@ bool exportPlayableMap(EditorState& s, MapDefinition& map)
             bool known=false;
             for(const auto& type:nectar::enemyTypes()) if(type.id==object.assetId) known=true;
             if(known) {nectar::DocEnemy enemy;enemy.type=object.assetId;enemy.x=x;enemy.z=z;doc.enemies.push_back(enemy);}
+            else {
+                bool customBulborb=false;
+                for(const auto& bulborb:s.project.bulborbs) if(bulborb.id==object.assetId) customBulborb=true;
+                if(customBulborb) {nectar::DocEnemy enemy;enemy.type="swallow";enemy.x=x;enemy.z=z;doc.enemies.push_back(enemy);}
+            }
         } else if(object.kind=="object") {
             bool known=false;
             for(const auto& type:nectar::objectKinds()) if(type.id==object.assetId) known=true;
