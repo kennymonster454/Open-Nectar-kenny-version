@@ -18,7 +18,7 @@ on:
       - 'libs/**'
       - 'versions.json'
   push:
-    branches: [main]
+    branches: ['**']
     paths:
       - '.github/workflows/android.yml'
       - 'games/pikmin1/**'
