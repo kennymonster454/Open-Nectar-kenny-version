@@ -112,8 +112,7 @@ void pc_modstudio_runtime_tick_teki(BTeki* teki)
 
     struct NearbyPiki { Piki* piki; float distanceSquared; bool touching; };
     std::vector<NearbyPiki> targets;
-    bool visible=false,touching=false;
-    const float maxRange=std::max(1.0f,definition->attacks.empty()?2.0f:100.0f);
+    bool touching=false;
     if(pikiMgr) {
         Iterator iter(pikiMgr);
         CI_LOOP(iter) {
@@ -124,7 +123,6 @@ void pc_modstudio_runtime_tick_teki(BTeki* teki)
             const float d2=dx*dx+dz*dz;
             const float touchRadius=teki->getTekiCollisionSize()+piki->getCentreSize();
             const bool inTouch=d2<=touchRadius*touchRadius;
-            if(d2<=maxRange*maxRange) visible=true;
             if(inTouch) touching=true;
             targets.push_back({piki,d2,inTouch});
         }
@@ -155,10 +153,11 @@ void pc_modstudio_runtime_tick_teki(BTeki* teki)
         for(const auto& target:targets) {
             if(target.distanceSquared>rangeSquared) continue;
             if(attack.action==nectar::modstudio::AttackAction::ContactDamage&&!target.touching) continue;
-            if(attack.action==nectar::modstudio::AttackAction::Projectile||
-               attack.action==nectar::modstudio::AttackAction::Summon||
+            if(attack.action==nectar::modstudio::AttackAction::Summon||
                attack.action==nectar::modstudio::AttackAction::Custom) continue;
-            if(attack.action==nectar::modstudio::AttackAction::ApplyStatus) {
+            if(attack.action==nectar::modstudio::AttackAction::Projectile) {
+                teki->shootBall(*target.piki);
+            } else if(attack.action==nectar::modstudio::AttackAction::ApplyStatus) {
                 if(attack.effect=="FIRE") target.piki->stimulate(InteractFire(teki,attack.damage));
                 else if(attack.effect=="POISON"||attack.effect=="DAMAGE") {
                     target.piki->mHealth-=std::max(0.0f,attack.damage);
