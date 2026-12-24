@@ -25,14 +25,6 @@ on:
       - 'libs/**'
       - 'versions.json'
   workflow_dispatch:
-  # Temporary safety net: scheduled runs build the Mod Studio branch while
-  # GitHub's push/PR event delivery is being diagnosed. Remove after a green run.
-  schedule:
-    - cron: '*/5 * * * *'
-  issue_comment:
-    types: [created]
-  pull_request_review:
-    types: [submitted]
 
 permissions:
   contents: read
@@ -59,14 +51,12 @@ env:
 
 jobs:
   apk:
-    if: (github.event_name != 'issue_comment' || (github.event.issue.number == 3 && contains(github.event.comment.body, '[run-android-build]'))) && (github.event_name != 'pull_request_review' || (github.event.pull_request.number == 3 && github.event.review.state == 'commented'))
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'issue_comment' || github.event_name == 'pull_request_review') && 'in-app-mod-studio' || github.ref }}
 
       - name: Check pinned versions match build.gradle
         run: |
