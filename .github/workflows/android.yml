@@ -29,6 +29,8 @@ on:
   # GitHub's push/PR event delivery is being diagnosed. Remove after a green run.
   schedule:
     - cron: '*/5 * * * *'
+  issue_comment:
+    types: [created]
 
 permissions:
   contents: read
@@ -55,13 +57,14 @@ env:
 
 jobs:
   apk:
+    if: github.event_name != 'issue_comment' || (github.event.issue.number == 3 && contains(github.event.comment.body, '[run-android-build]'))
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event_name == 'schedule' && 'in-app-mod-studio' || github.ref }}
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'issue_comment') && 'in-app-mod-studio' || github.ref }}
 
       - name: Check pinned versions match build.gradle
         run: |
