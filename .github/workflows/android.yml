@@ -25,6 +25,10 @@ on:
       - 'libs/**'
       - 'versions.json'
   workflow_dispatch:
+  # Temporary safety net: scheduled runs build the Mod Studio branch while
+  # GitHub's push/PR event delivery is being diagnosed. Remove after a green run.
+  schedule:
+    - cron: '*/5 * * * *'
 
 permissions:
   contents: read
@@ -56,6 +60,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'in-app-mod-studio' || github.ref }}
 
       - name: Check pinned versions match build.gradle
         run: |
