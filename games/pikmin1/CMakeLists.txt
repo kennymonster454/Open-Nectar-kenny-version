@@ -383,6 +383,7 @@ set(PC_PORT_SOURCES
     pc_port/mods/texture_pack_catalog_win32.cpp
     pc_port/mods/pc_vs_arena.cpp
     pc_port/mods/pc_vs_map.cpp
+    pc_port/mods/pc_modstudio_runtime.cpp
     pc_port/mods/pc_map_catalog.cpp
     pc_port/mods/pc_mission.cpp
     pc_port/mods/pc_campaign.cpp
@@ -394,6 +395,7 @@ set(PC_PORT_SOURCES
     ${NECTAR_LIBS_DIR}/nectar_mapcore/src/compile.cpp
     ${NECTAR_LIBS_DIR}/nectar_mapcore/src/campaign.cpp
     ${NECTAR_LIBS_DIR}/nectar_mapcore/src/pack.cpp
+    ${NECTAR_LIBS_DIR}/nectar_modstudio/src/project.cpp
     ${NECTAR_LIBS_DIR}/nectar_assets/src/mod.cpp
     ${NECTAR_LIBS_DIR}/nectar_assets/src/gen.cpp
     ${NECTAR_LIBS_DIR}/nectar_assets/src/image.cpp
@@ -481,6 +483,7 @@ include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/nlohmann/include
     ${CMAKE_CURRENT_BINARY_DIR}/generated
     ${NECTAR_LIBS_DIR}/nectar_mapcore/include
+    ${NECTAR_LIBS_DIR}/nectar_modstudio/include
     ${NECTAR_LIBS_DIR}/nectar_assets/include
 )
 # Cabeceras internas de nectar_assets solo para sus fuentes.
@@ -1097,6 +1100,7 @@ if(ANDROID AND NOT TARGET nectar_launcher)
     add_library(nectar_launcher SHARED
         pc_port/launcher/launcher_android_main.cpp
         pc_port/launcher/launcher_gui.cpp
+        pc_port/launcher/modstudio_ui.cpp
         # Botón Content (mapas, campañas y personajes), como en escritorio.
         pc_port/launcher/content_manager.cpp
         pc_port/launcher/content_dialog.cpp
@@ -1104,6 +1108,7 @@ if(ANDROID AND NOT TARGET nectar_launcher)
         ${NECTAR_LIBS_DIR}/nectar_mapcore/src/i18n.cpp
         ${NECTAR_LIBS_DIR}/nectar_mapcore/src/campaign.cpp
         ${NECTAR_LIBS_DIR}/nectar_mapcore/src/pack.cpp
+        ${NECTAR_LIBS_DIR}/nectar_modstudio/src/project.cpp
         ${NECTAR_LIBS_DIR}/nectar_assets/src/charpack.cpp
         ${NECTAR_LIBS_DIR}/nectar_assets/src/mod.cpp
         ${NECTAR_LIBS_DIR}/nectar_assets/src/gen.cpp
@@ -1135,7 +1140,7 @@ if(ANDROID AND NOT TARGET nectar_launcher)
         ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb
         ${SDL2_INCLUDE_DIRS}
         ${NECTAR_LIBS_DIR}/nectar_assets/include ${NECTAR_LIBS_DIR}/nectar_assets/src
-        ${NECTAR_LIBS_DIR}/nectar_mapcore/include ${CMAKE_CURRENT_SOURCE_DIR}/third_party/nlohmann/include)
+        ${NECTAR_LIBS_DIR}/nectar_mapcore/include ${NECTAR_LIBS_DIR}/nectar_modstudio/include ${CMAKE_CURRENT_SOURCE_DIR}/third_party/nlohmann/include)
     set(OPEN_NECTAR_VERSION "1.3" CACHE STRING "Open Nectar version of this build (GitHub release tag)")
     target_compile_definitions(nectar_launcher PRIVATE OPEN_NECTAR_VERSION="${OPEN_NECTAR_VERSION}")
     target_compile_options(nectar_launcher PRIVATE ${NATIVE_COMPILE_OPTIONS})
@@ -1191,6 +1196,7 @@ if(PIKMIN_BUILD_LAUNCHER)
     add_executable(pikmin_launcher
         pc_port/launcher/launcher_main.cpp
         pc_port/launcher/launcher_gui.cpp
+        pc_port/launcher/modstudio_ui.cpp
         # Botón Content: mapas, campañas y personajes de cada juego.
         pc_port/launcher/content_manager.cpp
         pc_port/launcher/content_dialog.cpp
@@ -1198,6 +1204,7 @@ if(PIKMIN_BUILD_LAUNCHER)
         ${NECTAR_LIBS_DIR}/nectar_mapcore/src/i18n.cpp
         ${NECTAR_LIBS_DIR}/nectar_mapcore/src/campaign.cpp
         ${NECTAR_LIBS_DIR}/nectar_mapcore/src/pack.cpp
+        ${NECTAR_LIBS_DIR}/nectar_modstudio/src/project.cpp
         ${NECTAR_LIBS_DIR}/nectar_assets/src/mod.cpp
         ${NECTAR_LIBS_DIR}/nectar_assets/src/gen.cpp
         ${NECTAR_LIBS_DIR}/nectar_assets/src/image.cpp
@@ -1232,7 +1239,7 @@ if(PIKMIN_BUILD_LAUNCHER)
     target_link_libraries(pikmin_launcher PRIVATE launcher_imgui)
     # Instalar personajes (.nectarchar) con charpack, como el juego y el creador.
     target_include_directories(pikmin_launcher PRIVATE ${NECTAR_LIBS_DIR}/nectar_assets/include ${NECTAR_LIBS_DIR}/nectar_assets/src
-        ${NECTAR_LIBS_DIR}/nectar_mapcore/include ${CMAKE_CURRENT_SOURCE_DIR}/third_party/nlohmann/include)
+        ${NECTAR_LIBS_DIR}/nectar_mapcore/include ${NECTAR_LIBS_DIR}/nectar_modstudio/include ${CMAKE_CURRENT_SOURCE_DIR}/third_party/nlohmann/include)
     set_source_files_properties(${NECTAR_LIBS_DIR}/nectar_assets/src/charpack.cpp PROPERTIES
         INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/nlohmann/include;${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb")
     # Versión que el launcher compara con el último release de GitHub para
@@ -1321,6 +1328,16 @@ if(PIKMIN_BUILD_TESTS AND PIKMIN_BUILD_LAUNCHER)
         ${NECTAR_LIBS_DIR}/nectar_mapcore/include ${CMAKE_CURRENT_SOURCE_DIR}/third_party/nlohmann/include
         ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb)
     add_test(NAME content_manager_test COMMAND content_manager_test)
+
+    # Mod Studio: project round-trip, hazard blocks, attack triggers and animation sampling.
+    add_executable(nectar_modstudio_test
+        ${NECTAR_LIBS_DIR}/nectar_modstudio/tests/project_test.cpp
+        ${NECTAR_LIBS_DIR}/nectar_modstudio/src/project.cpp)
+    target_include_directories(nectar_modstudio_test PRIVATE
+        ${NECTAR_LIBS_DIR}/nectar_modstudio/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/nlohmann/include)
+    target_compile_options(nectar_modstudio_test PRIVATE ${NATIVE_COMPILE_OPTIONS})
+    add_test(NAME nectar_modstudio_test COMMAND nectar_modstudio_test)
 
     add_executable(install_note_layout_test pc_port/launcher/install_note_layout_test.cpp
         pc_port/launcher/install_note_layout.cpp)

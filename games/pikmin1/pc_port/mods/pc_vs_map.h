@@ -5,6 +5,8 @@
 #include "mods/pc_vs_arena.h"
 #include "nectar_mapcore/map.h"
 
+namespace nectar::modstudio { struct ModProject; struct MapDefinition; }
+
 #include <string>
 #include <vector>
 
@@ -45,6 +47,9 @@ const std::string& pc_vs_map_error();
 /// El map.json del que salió pc_vs_map() (vacío si no se pudo leer); netplay
 /// lo manda al otro PC con la oferta.
 const std::string& pc_vs_map_source_text();
+/// Optional Mod Studio sidecar installed beside the selected map.json.
+const nectar::modstudio::ModProject* pc_vs_modstudio_project();
+const nectar::modstudio::MapDefinition* pc_vs_modstudio_map();
 
 
 #endif

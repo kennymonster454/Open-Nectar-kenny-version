@@ -27,6 +27,9 @@
 #include "settings/pc_settings.h"
 #include "timing/pc_anim_timing.h"
 #include "pc_coop.h"
+#if defined(PIKI_PC_PORT)
+#include "mods/pc_modstudio_runtime.h"
+#endif
 #include "bugprint.h"
 #include "gameflow.h"
 #include "teki.h"
@@ -186,6 +189,9 @@ void Piki::subCntCallback()
  */
 f32 Piki::getAttackPower()
 {
+#if defined(PIKI_PC_PORT)
+	if (const auto* custom = pc_modstudio_pikmin_definition(this)) return f32(custom->attack);
+#endif
 	if (mColor == Blue) {
 		return pikiMgr->mPikiParms->mPikiParms.mBlueAttackPower();
 	}
@@ -2401,6 +2407,9 @@ void Piki::setSpeed(f32 speedRatio)
 	f32 min = pikiMgr->mPikiParms->mPikiParms.mMinMoveSpeed() * scale;
 
 	mMoveSpeed = (max - min) * speedRatio + min;
+#if defined(PIKI_PC_PORT)
+	if (const auto* custom = pc_modstudio_pikmin_definition(this)) mMoveSpeed *= custom->speed;
+#endif
 }
 
 /**
@@ -2417,8 +2426,11 @@ f32 Piki::getSpeed(f32 speedRatio)
 	}
 
 	f32 min = pikiMgr->mPikiParms->mPikiParms.mMinMoveSpeed() * scale;
-
-	return (max - min) * speedRatio + min;
+	f32 speed = (max - min) * speedRatio + min;
+#if defined(PIKI_PC_PORT)
+	if (const auto* custom = pc_modstudio_pikmin_definition(this)) speed *= custom->speed;
+#endif
+	return speed;
 }
 
 /**
@@ -2436,6 +2448,9 @@ void Piki::setSpeed(f32 speedRatio, immut Vector3f& direction)
 	}
 
 	mMoveSpeed      = (max - min) * speedRatio + min;
+#if defined(PIKI_PC_PORT)
+	if (const auto* custom = pc_modstudio_pikmin_definition(this)) mMoveSpeed *= custom->speed;
+#endif
 	mTargetVelocity = mMoveSpeed * direction;
 }
 
@@ -2455,6 +2470,9 @@ void Piki::setSpeed(f32 speedRatio, f32 angle)
 	f32 min = pikiMgr->mPikiParms->mPikiParms.mMinMoveSpeed() * scale;
 
 	mMoveSpeed = (max - min) * speedRatio + min;
+#if defined(PIKI_PC_PORT)
+	if (const auto* custom = pc_modstudio_pikmin_definition(this)) mMoveSpeed *= custom->speed;
+#endif
 	mTargetVelocity.set(mMoveSpeed * cosf(angle), 0.0f, mMoveSpeed * sinf(angle));
 }
 
@@ -2499,6 +2517,9 @@ void Piki::resetPosition(immut Vector3f& pos)
  */
 void Piki::init(Navi* navi)
 {
+#if defined(PIKI_PC_PORT)
+	pc_modstudio_runtime_forget_piki(this);
+#endif
 	mHorizontalRotation = 0.0f;
 	mVerticalRotation   = 0.0f;
 	mSRT.s.set(1.0f, 1.0f, 1.0f);
@@ -2559,6 +2580,9 @@ void Piki::init(Navi* navi)
 	_500.clear();
 	mMode   = PikiMode::FormationMode;
 	mHealth = pikiMgr->mPikiParms->mPikiParms.mPikiMaxHealth();
+#if defined(PIKI_PC_PORT)
+	pc_modstudio_apply_pikmin_stats(this);
+#endif
 	mFSM->transit(this, PIKISTATE_Normal);
 	mFloweringTimer = 0;
 	mFSM->transit(this, PIKISTATE_Normal);
@@ -2933,6 +2957,10 @@ immut char* Piki::getCurrentMotionName()
  */
 void Piki::doAI()
 {
+#if defined(PIKI_PC_PORT)
+	pc_modstudio_runtime_tick(this);
+	if (!isAlive()) return;
+#endif
 	int state = getState();
 	if (state == PIKISTATE_Unk34) {
 		mFaceDirection += 1.2f * (HALF_PI * gsys->getFrameTime());

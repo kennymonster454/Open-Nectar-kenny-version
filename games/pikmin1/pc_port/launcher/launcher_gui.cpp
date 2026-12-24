@@ -15,6 +15,7 @@
 //    botones de cristal) se lee de los datos que el usuario extrajo de su
 //    propio disco. Sin instalación se dibuja una pradera con flores.
 #include "launcher_gui.h"
+#include "modstudio_ui.h"
 #include "../pc_mac_keys.h"
 
 #include "bti_decode.h"
@@ -681,7 +682,7 @@ struct Fonts {
     ImFont* caption = nullptr;
 };
 
-enum class Tab { Games, Settings, Install };
+enum class Tab { Games, Settings, Install, ModStudio };
 
 // The joystick subsystem is up, so ImGui may open a controller. Mouse and
 // keyboard navigation stay as they were: only the gamepad flag is set.
@@ -1295,15 +1296,19 @@ struct Hub {
         dl->PopClipRect();
     }
 
-    void drawTabs(float y, float width)
+    void drawTabs(float y, float width, bool installerOnly)
     {
-        const char* labels[] = { "Games", "Settings", "Move Install" };
-        const float tabW = buttons::buttonWidth(role::kTab), tabH = 42.0f, gap = 14.0f;
-        const float total = 3.0f * tabW + 2.0f * gap;
+        const char* fullLabels[] = { "Games", "Settings", "Move Install", "Mod Studio" };
+        const char* androidLabels[] = { "Games", "Mod Studio" };
+        const int count = installerOnly ? 2 : 4;
+        const float tabW = buttons::buttonWidth(role::kTab), tabH = 42.0f, gap = 10.0f;
+        const float total = float(count) * tabW + float(count - 1) * gap;
         float x = (width - total) * 0.5f;
-        for (int i = 0; i < 3; ++i) {
+        for (int i = 0; i < count; ++i) {
+            const char* label = installerOnly ? androidLabels[i] : fullLabels[i];
+            const Tab target = installerOnly ? (i == 0 ? Tab::Games : Tab::ModStudio) : Tab(i);
             ImGui::SetCursorScreenPos(ImVec2(x, y));
-            if (glassButton(labels[i], role::kTab, tabH, int(tab) == i)) tab = Tab(i);
+            if (glassButton(label, role::kTab, tabH, tab == target)) tab = target;
             x += tabW + gap;
         }
     }
@@ -3374,9 +3379,10 @@ struct Hub {
         const float tabsY = logoAt.y + logoH + 10.0f;
         float contentTop = tabsY;
         if (state.installerOnly) {
-            tab = Tab::Games;
+            drawTabs(tabsY, size.x, true);
+            contentTop += kTabsH;
         } else {
-            drawTabs(tabsY, size.x);
+            drawTabs(tabsY, size.x, false);
             contentTop += kTabsH;
         }
 
@@ -3387,6 +3393,9 @@ struct Hub {
             break;
         case Tab::Install:
             drawMove(contentTop, size);
+            break;
+        case Tab::ModStudio:
+            drawModStudioPage(state.dataFolder);
             break;
         }
 

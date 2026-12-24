@@ -1,4 +1,5 @@
 # Build the Android APK (Pikmin 1 and Pikmin 2, USA and PAL, plus the installer
+# Mod Studio changes are included in the same native launcher build.
 # and launcher libraries) so a change that breaks the Android build shows up as
 # a red check. Nothing here needs a game disc, and the release variant is
 # signed with the debug key because the runner has no keystore.properties.
@@ -17,7 +18,7 @@ on:
       - 'libs/**'
       - 'versions.json'
   push:
-    branches: [main]
+    branches: ['**']
     paths:
       - '.github/workflows/android.yml'
       - 'games/pikmin1/**'

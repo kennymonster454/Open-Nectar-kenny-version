@@ -1,6 +1,9 @@
 #include "settings/pc_settings.h"
 #include "teki.h"
 #if defined(PIKI_PC_PORT)
+#include "mods/pc_modstudio_runtime.h"
+#endif
+#if defined(PIKI_PC_PORT)
 #include "netplay/pc_netplay_policy.h"
 #include "netplay/pc_netplay_present.h"
 #endif
@@ -281,6 +284,9 @@ BTeki::BTeki()
  */
 void BTeki::init(int tekiType)
 {
+#if defined(PIKI_PC_PORT)
+	pc_modstudio_runtime_forget_teki(this);
+#endif
 	PRINT_NAKATA("Teki::init:%08x:%d\n", this, tekiType);
 	mTekiType   = (TekiTypes)tekiType;
 	mTekiParams = tekiMgr->getTekiParameters(mTekiType);
@@ -562,6 +568,9 @@ void BTeki::doAI()
 	if (!mDeadState && (AIPerf::optLevel < 3 || mOptUpdateContext.updatable())) {
 		TekiStrategy* strat = getStrategy();
 		strat->act(*static_cast<Teki*>(this));
+#if defined(PIKI_PC_PORT)
+		pc_modstudio_runtime_tick_teki(this);
+#endif
 		mCurrentAnimEvent = KEY_NULL;
 		clearAnimationKeyOptions();
 

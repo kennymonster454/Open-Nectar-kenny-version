@@ -1,5 +1,6 @@
 #include "pc_vs_map.h"
 #include "pc_map_catalog.h"
+#include "nectar_modstudio/project.h"
 
 #include "pc_vs_default_map.h" // generado por CMake desde maps/vs/impact_arena/map.json
 
@@ -8,6 +9,7 @@
 #include <cstring>
 #include <fstream>
 #include <sstream>
+#include <filesystem>
 
 namespace {
 
@@ -21,6 +23,10 @@ int sState = 0; // 0 sin leer, 1 listo, -1 error
 std::string sError;
 std::string sText; // el map.json del mapa activo
 std::vector<PcVsMapEntry> sList;
+std::string sModStudioPath;
+nectar::modstudio::ModProject sModStudioProject;
+bool sModStudioLoaded = false;
+bool sModStudioValid = false;
 
 bool readText(const std::string& path, std::string& out)
 {
@@ -106,6 +112,38 @@ void pc_vs_map_select_file(const std::string& path)
 const std::string& pc_vs_map_selected() { return sSelected; }
 int pc_vs_map_serial() { return sSerial; }
 const std::string& pc_vs_map_error() { return sError; }
+const nectar::modstudio::ModProject* pc_vs_modstudio_project()
+{
+    const PcVsMap* map=pc_vs_map();
+    if(!map||map->dir.empty()) return nullptr;
+    const std::string path=(std::filesystem::u8path(map->dir)/"modstudio.json").u8string();
+    if(!sModStudioLoaded||sModStudioPath!=path) {
+        sModStudioLoaded=true;
+        sModStudioPath=path;
+        sModStudioValid=false;
+        sModStudioProject=nectar::modstudio::ModProject{};
+        std::string json,error;
+        if(readText(path,json)&&nectar::modstudio::parseProject(json,sModStudioProject,error)) {
+            bool valid=true;
+            for(const auto& issue:nectar::modstudio::validateProject(sModStudioProject))
+                if(issue.error) {valid=false;break;}
+            sModStudioValid=valid;
+            if(!valid) fprintf(stderr,"[Mod Studio] invalid sidecar: %s\n",path.c_str());
+        }
+    }
+    return sModStudioValid?&sModStudioProject:nullptr;
+}
+
+const nectar::modstudio::MapDefinition* pc_vs_modstudio_map()
+{
+    const auto* project=pc_vs_modstudio_project();
+    const PcVsMap* map=pc_vs_map();
+    if(!project||!map||map->dir.empty()) return nullptr;
+    const std::string id=std::filesystem::u8path(map->dir).filename().u8string();
+    for(const auto& definition:project->maps) if(definition.id==id) return &definition;
+    return nullptr;
+}
+
 const std::string& pc_vs_map_source_text() { return sText; }
 
 const PcVsMap* pc_vs_map()
